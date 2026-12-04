@@ -60,7 +60,7 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -68,7 +68,7 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created"
           }
         },
         "tags" : [ "greeting-controller" ]
@@ -175,7 +175,7 @@
           "message" : {
             "type" : "string",
             "maxLength" : 200,
-            "minLength" : 0
+            "minLength" : 1
           }
         },
         "required" : [ "message" ]

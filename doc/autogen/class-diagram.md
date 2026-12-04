@@ -30,6 +30,7 @@ classDiagram
     +update(long, String) Greeting
   }
   class GreetingController {
+    -String BY_ID
     -GreetingService service
     ~create(GreetingRequest) ResponseEntity~Greeting~
     ~delete(long) void
@@ -38,6 +39,7 @@ classDiagram
     ~update(long, GreetingRequest) Greeting
   }
   class GreetingExceptionHandler {
+    ~invalid(MethodArgumentNotValidException) ProblemDetail
     ~notFound(GreetingNotFoundException) ProblemDetail
   }
   class GreetingRequest {

@@ -1,6 +1,6 @@
 # 設計：greeting の CRUD とサービス層
 
-**状態：設計。未実装。**
+**状態：実装済み（`feat/greeting-crud`）。レビューを受けて変えた点は「実装後の変更」に記す。**
 
 「（利用者）」は利用者が決めた事項、「（設計者判断）」は設計者が提案し、利用者が会話で了承した事項である。
 
@@ -120,6 +120,18 @@ org.kajip.app.greeting
 3. `web` から `persistence` を直に参照すると `check` が失敗する。
 4. エラー応答（400、404）がすべて `ProblemDetail` の形である。
 5. IT の後に `app_test` にデータが残らない。
+
+## 実装後の変更
+
+実装後のレビュー（別の担当者による）を受けて、次を変えた。
+
+- `Location` は相対パスではなく、要求の URI から組み立てた絶対 URI（例：`http://localhost/greetings/5`）とする。コンテキストパスやプロキシの接頭辞があっても正しい場所を指すため。（設計者判断）
+- OpenAPI に POST の成功を 201 と記述する。`ResponseEntity` だけでは springdoc が 200 と記述していたため。
+- `GreetingService` に `@Transactional` を付け、読み取りは `readOnly = true` とする。サービスがトランザクションの境界を持つ型を見本として示すため。READ COMMITTED では「存在の確認の後に別のトランザクションが削除する」競合は残り、サンプルでは許容する。（利用者）
+- `@Service` のクラスに `@Transactional` が付いていることを ArchUnit で検査する。（設計者判断）
+- 検証エラーの `ProblemDetail` に、失敗したフィールドとメッセージを `errors` として載せる。例：`{"errors": {"message": ["must not be blank"]}}`。（設計者判断）
+- 例外を変換する advice の適用範囲を `GreetingController` に絞り、Spring Boot 標準の handler より優先させる。（設計者判断）
+- `message` の最小長 1 を OpenAPI に載せるため、`@Size(min = 1, max = 200)` とする。
 
 ## 実装者に委ねること
 

@@ -2,6 +2,7 @@ package org.kajip.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -39,6 +40,22 @@ class OpenApiDocumentTests {
   @Test
   void documentsTheEndpoints() throws Exception {
     assertThat(currentDocument()).contains("\"/greetings\"").contains("\"/\"");
+  }
+
+  @Test
+  void documentsCreatedAsTheSuccessOfPost() throws Exception {
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(jsonPath("$.paths['/greetings'].post.responses['201']").exists())
+        .andExpect(jsonPath("$.paths['/greetings'].post.responses['200']").doesNotExist());
+  }
+
+  @Test
+  void documentsTheMinimumLengthOfAGreetingMessage() throws Exception {
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(
+            jsonPath("$.components.schemas.GreetingRequest.properties.message.minLength").value(1));
   }
 
   @Test

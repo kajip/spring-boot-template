@@ -96,7 +96,7 @@ class GreetingControllerTests {
 
     postGreeting("{\"message\":\"Hi\"}")
         .andExpect(status().isCreated())
-        .andExpect(header().string("Location", "/greetings/5"))
+        .andExpect(header().string("Location", "http://localhost/greetings/5"))
         .andExpect(jsonPath("$.id").value(5))
         .andExpect(jsonPath("$.message").value("Hi"));
   }
@@ -111,8 +111,17 @@ class GreetingControllerTests {
   }
 
   @Test
+  void createReportsWhichFieldIsInvalid() throws Exception {
+    postGreeting("{\"message\":\"\"}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.message").isArray());
+  }
+
+  @Test
   void createRejectsMessagesLongerThan200Characters() throws Exception {
-    postGreeting(messageOfLength(201)).andExpect(status().isBadRequest());
+    postGreeting(messageOfLength(201))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     verifyNoInteractions(service);
   }
 
@@ -150,7 +159,9 @@ class GreetingControllerTests {
 
   @Test
   void updateRejectsInvalidInput() throws Exception {
-    putGreeting(1L, "{\"message\":\"\"}").andExpect(status().isBadRequest());
+    putGreeting(1L, "{\"message\":\"\"}")
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     verifyNoInteractions(service);
   }
 

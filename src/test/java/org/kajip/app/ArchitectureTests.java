@@ -12,6 +12,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.GeneralCodingRules;
 import org.springframework.data.repository.Repository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RestController;
 
 // ArchUnit runs the @ArchTest fields as tests, which PMD does not recognize.
@@ -75,6 +76,15 @@ class ArchitectureTests {
   @ArchTest
   static final ArchRule SERVICES_RESIDE_IN_SERVICE =
       classes().that().areAnnotatedWith(Service.class).should().resideInAPackage(SERVICE);
+
+  // The service layer owns transaction boundaries, so code copied from it keeps them.
+  @ArchTest
+  static final ArchRule SERVICES_ARE_TRANSACTIONAL =
+      classes()
+          .that()
+          .areAnnotatedWith(Service.class)
+          .should()
+          .beAnnotatedWith(Transactional.class);
 
   @ArchTest
   static final ArchRule REPOSITORIES_RESIDE_IN_PERSISTENCE =
