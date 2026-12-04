@@ -42,6 +42,7 @@
 | `build.gradle.kts` の `Test` タスク | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://db:5432/app_test` | IT の接続先。ユーザーとパスワードは開発環境の値を使う |
 | `build.gradle.kts` の `test` タスク | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://unit-tests-use-no-database.invalid/none` | UT が DB に繋がないための、解決できない接続先 |
 | `build.gradle.kts` の `test` タスク | `ZIPCLOUD_BASE_URL` | `https://unit-tests-use-no-network.invalid` | UT が zipcloud に繋がないための、解決できない接続先 |
+| `endpointTest` を実行するシェル | `ENDPOINT_TEST_BASE_URL` | 例：`https://staging.example.com` | エンドポイント試験の接続先。無ければ同じ JVM の中でアプリを起動する。`integrationTest` には渡らない |
 | `.tbls.yml` | `dsn` | `postgres://app:app@db:5432/app_test?sslmode=disable` | ER 図の生成元 |
 
 ## イメージのビルド

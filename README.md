@@ -112,12 +112,31 @@ org.kajip.app
 | UT | 外部のプロセスに繋がない（`@WebMvcTest` などの部分的な起動を含む） | `src/test/java` | `@UnitTest`（タグ `unit`） | `test` |
 | IT | 外部のプロセスに繋ぐ | `src/integrationTest/java` | `@IntegrationTest`（タグ `integration`） | `integrationTest` |
 
-- アノテーションは `src/testFixtures/java/org/kajip/testing` にあり、両方のテストから使う。
+- アノテーションは `src/testFixtures/java/org/kajip/testing` にあり、両方のテストから使う。`@EndpointTest` のみ `src/integrationTest/java/org/kajip/testing` にある。
 - テストクラスに置き場所のアノテーションが無いと、`check` が失敗する（`TestClassificationTests`、`IntegrationTestClassificationTests`）。
 - `ArchitectureTests` は本番コードの動作を検証しないため、`@ArchTag("architecture")` を付けて UT と区別する。
 - UT は DB と zipcloud の接続先に解決できないホストを渡されるため、繋ごうとすると失敗する。
 - IT は本物の [zipcloud](https://zipcloud.ibsnet.co.jp/doc/api) を呼ぶ。zipcloud の停止や不調でも失敗し得るため、IT の失敗は再実行で切り分ける。zipcloud は呼び出し回数を制限し得るため、IT から呼ぶ回数は最小限にする。
 - 結果は `build/test-results/test/` と `build/test-results/integrationTest/` に JUnit の XML として残る。
+
+### エンドポイント試験
+
+IT のうち `@EndpointTest` を付けたもの（`HealthEndpointTests`、`GreetingEndpointTests`、`AddressEndpointTests`）は HTTP だけでアプリを呼び、手元でもデプロイ先でも流せる。それ以外の IT は同じ JVM の中でしか動かないため、手元と CI 専用である。
+
+| タスク | 流す試験 | 接続先 |
+|---|---|---|
+| `integrationTest`（`check` に含む） | すべての IT | 同じ JVM の中で起動したアプリ |
+| `endpointTest`（`check` に含まない） | エンドポイント試験のみ | `ENDPOINT_TEST_BASE_URL`。無ければ同じ JVM の中で起動したアプリ |
+
+デプロイ先で流すには、Gradle を動かせる場所（手元、CI）から次を実行する。
+
+```sh
+ENDPOINT_TEST_BASE_URL=https://<デプロイ先> ./gradlew endpointTest
+```
+
+- デプロイ先は試験専用の環境（ステージングなど）に限る。試験は greeting を作成、更新、削除する。
+- 試験は作ったデータを API で消す。消し損ねたデータは `message` が `endpoint-test:` で始まるため見分けられる。
+- `integrationTest` は `ENDPOINT_TEST_BASE_URL` を受け取らないため、環境変数が残っていても `check` がデプロイ先を呼ぶことはない。
 
 ## データベース
 
