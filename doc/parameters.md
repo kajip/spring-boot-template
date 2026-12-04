@@ -17,6 +17,11 @@
 | `ZIPCLOUD_BASE_URL` | zipcloud の接続先 | `https://zipcloud.ibsnet.co.jp` |
 | `ZIPCLOUD_CONNECT_TIMEOUT` | zipcloud への接続のタイムアウト | `2s` |
 | `ZIPCLOUD_READ_TIMEOUT` | zipcloud の応答を待つタイムアウト | `5s` |
+| `MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED` | トレースを OTLP で送るか | `false` |
+| `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | トレースの送り先（例：`http://<collector>:4318/v1/traces`） | なし |
+| `MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED` | メトリクスを OTLP で送るか | `false` |
+| `MANAGEMENT_OTLP_METRICS_EXPORT_URL` | メトリクスの送り先（例：`http://<collector>:4318/v1/metrics`） | なし |
+| `MANAGEMENT_TRACING_SAMPLING_PROBABILITY` | トレースを記録する要求の割合 | `0.1` |
 
 そのほかの Spring Boot のプロパティも、同じ規則の環境変数で上書きできる。
 

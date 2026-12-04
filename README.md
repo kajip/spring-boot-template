@@ -138,6 +138,30 @@ ENDPOINT_TEST_BASE_URL=https://<デプロイ先> ./gradlew endpointTest
 - 試験は作ったデータを API で消す。消し損ねたデータは `message` が `endpoint-test:` で始まるため見分けられる。
 - `integrationTest` は `ENDPOINT_TEST_BASE_URL` を受け取らないため、環境変数が残っていても `check` がデプロイ先を呼ぶことはない。
 
+## 観測（OpenTelemetry）
+
+`spring-boot-starter-opentelemetry` で、トレースとメトリクスを OTLP で送れる。HTTP の受付と、自動設定の `RestClient.Builder` から作ったクライアント（zipcloud の呼び出し）が計装され、ログには `[traceId-spanId]` が付く。JDBC の計装とログの送信は対象外。
+
+- 既定では送らない（`application.properties`）。受け手の無い手元、CI、試験で、送信の失敗を出さないため。
+- デプロイ先では、環境変数で送信を有効にし、送り先を指定する（[環境変数とパラメータ](doc/parameters.md)）。
+- AWS では、デプロイ先に ADOT Collector（AWS が配布する OpenTelemetry Collector）を置き、その OTLP の受け口を送り先にする。Collector がトレースを X-Ray に、メトリクスを CloudWatch に流す。Collector の設定はこのテンプレートの範囲外で、デプロイ先を作るときに用意する。
+
+手元では、`grafana/otel-lgtm`（受け手と Grafana を 1 つにまとめたコンテナ）を必要なときだけ起動して見る。約 600MB のメモリを使うため、Dev Container と一緒には起動しない。
+
+```sh
+# ホストで起動する。-p を省くと別のネットワークに立ち、アプリから見えない
+docker compose -p spring-boot-template_devcontainer -f .devcontainer/compose.yaml --profile observability up -d lgtm
+
+# Dev Container の中で、送信を有効にするプロファイルで起動する
+SPRING_PROFILES_ACTIVE=otel-local ./gradlew bootRun
+```
+
+`http://localhost:3000`（`admin`/`admin`）の Grafana で、Explore から Tempo（トレース）と Prometheus（メトリクス）を見る。終わったら止める。
+
+```sh
+docker compose -p spring-boot-template_devcontainer -f .devcontainer/compose.yaml --profile observability rm -sf lgtm
+```
+
 ## データベース
 
 Dev Container を開くと、`.devcontainer/compose.yaml` により開発コンテナ（`app`）と PostgreSQL（`db`）が同時に起動する。
