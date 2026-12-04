@@ -1,85 +1,114 @@
 package org.kajip.app.greeting.web;
 
-import static org.hamcrest.Matchers.hasItem;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.URI;
+import java.util.List;
+import java.util.Objects;
 import org.junit.jupiter.api.Test;
-import org.kajip.testing.IntegrationTest;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.kajip.testing.EndpointTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
-@IntegrationTest
+@EndpointTest
 class GreetingEndpointTests {
 
-  @Autowired private MockMvc mockMvc;
+  private final RestTestClient client;
 
-  @Test
-  void greetingsAreReadFromDatabase() throws Exception {
-    mockMvc
-        .perform(get("/greetings"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$[*].message", hasItem("Hello, World!")));
+  GreetingEndpointTests(RestTestClient client) {
+    this.client = client;
+  }
+
+  private static String body(String message) {
+    return "{\"message\":\"" + message + "\"}";
   }
 
   @Test
-  void greetingCanBeCreatedReadUpdatedAndDeleted() throws Exception {
-    String location =
-        mockMvc
-            .perform(
-                post("/greetings")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"message\":\"Created\"}"))
-            .andExpect(status().isCreated())
-            .andReturn()
-            .getResponse()
-            .getHeader("Location");
-
-    mockMvc
-        .perform(get(location))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.message").value("Created"));
-
-    mockMvc
-        .perform(
-            put(location)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"message\":\"Updated\"}"))
-        .andExpect(status().isOk());
-
-    mockMvc
-        .perform(get(location))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.message").value("Updated"));
-
-    mockMvc.perform(delete(location)).andExpect(status().isNoContent());
-
-    mockMvc
-        .perform(get(location))
-        .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.status").value(404));
+  void greetingsAreReadFromDatabase() {
+    client
+        .get()
+        .uri("/greetings")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .jsonPath("$[*].message")
+        .<List<String>>value(values -> assertThat(values).contains("Hello, World!"));
   }
 
   @Test
-  void updatingAMissingGreetingIsNotFound() throws Exception {
-    mockMvc
-        .perform(
-            put("/greetings/" + Long.MAX_VALUE)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"message\":\"x\"}"))
-        .andExpect(status().isNotFound())
-        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+  void greetingCanBeCreatedReadUpdatedAndDeleted() {
+    URI location =
+        client
+            .post()
+            .uri("/greetings")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(body("endpoint-test: created"))
+            .exchange()
+            .expectStatus()
+            .isCreated()
+            .returnResult()
+            .getResponseHeaders()
+            .getLocation();
+    // Only the path: behind a proxy the scheme and host may differ from the URL the tests use.
+    String path = Objects.requireNonNull(location).getPath();
+    boolean deleted = false;
+    try {
+      expectMessage(path, "endpoint-test: created");
+
+      client
+          .put()
+          .uri(path)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(body("endpoint-test: updated"))
+          .exchange()
+          .expectStatus()
+          .isOk();
+      expectMessage(path, "endpoint-test: updated");
+
+      client.delete().uri(path).exchange().expectStatus().isNoContent();
+      deleted = true;
+
+      client
+          .get()
+          .uri(path)
+          .exchange()
+          .expectStatus()
+          .isNotFound()
+          .expectBody()
+          .jsonPath("$.status")
+          .isEqualTo(404);
+    } finally {
+      // The tests commit, so a failure part-way must still remove what it created.
+      if (!deleted) {
+        client.delete().uri(path).exchange();
+      }
+    }
+  }
+
+  private void expectMessage(String path, String message) {
+    client
+        .get()
+        .uri(path)
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .jsonPath("$.message")
+        .isEqualTo(message);
+  }
+
+  @Test
+  void updatingAMissingGreetingIsNotFound() {
+    client
+        .put()
+        .uri("/greetings/{id}", Long.MAX_VALUE)
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(body("endpoint-test: missing"))
+        .exchange()
+        .expectStatus()
+        .isNotFound()
+        .expectHeader()
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON);
   }
 }

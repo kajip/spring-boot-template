@@ -1,33 +1,33 @@
 package org.kajip.app;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import org.junit.jupiter.api.Test;
-import org.kajip.testing.IntegrationTest;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.web.servlet.MockMvc;
+import org.kajip.testing.EndpointTest;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@IntegrationTest
+@EndpointTest
 class HealthEndpointTests {
 
-  @Autowired private MockMvc mockMvc;
+  private final RestTestClient client;
 
-  @Test
-  void healthIsUpWhenTheDatabaseIsReachable() throws Exception {
-    mockMvc
-        .perform(get("/actuator/health"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("UP"));
+  HealthEndpointTests(RestTestClient client) {
+    this.client = client;
   }
 
   @Test
-  void otherEndpointsAreNotExposed() throws Exception {
-    mockMvc.perform(get("/actuator/env")).andExpect(status().isNotFound());
+  void healthIsUpWhenTheDatabaseIsReachable() {
+    client
+        .get()
+        .uri("/actuator/health")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .jsonPath("$.status")
+        .isEqualTo("UP");
+  }
+
+  @Test
+  void otherEndpointsAreNotExposed() {
+    client.get().uri("/actuator/env").exchange().expectStatus().isNotFound();
   }
 }

@@ -36,10 +36,11 @@ public final class ClassificationRules {
   }
 
   // JUnit tags on a class also apply to its @Nested classes, so the outer class may carry them.
+  // Meta-annotations count too, so a composed annotation such as @EndpointTest classifies a class.
   private static DescribedPredicate<JavaClass> annotatedOrEnclosedByAnyOf(
       List<Class<? extends Annotation>> annotations) {
     return DescribedPredicate.describe(
-        "annotated, or enclosed by a class annotated, with any of "
+        "annotated or meta-annotated, or enclosed by such a class, with any of "
             + annotations.stream().map(Class::getSimpleName).collect(Collectors.joining(", ")),
         javaClass ->
             Stream.iterate(
@@ -47,7 +48,8 @@ public final class ClassificationRules {
                     Optional::isPresent,
                     current -> current.flatMap(JavaClass::getEnclosingClass))
                 .map(Optional::get)
-                .anyMatch(enclosing -> annotations.stream().anyMatch(enclosing::isAnnotatedWith)));
+                .anyMatch(
+                    enclosing -> annotations.stream().anyMatch(enclosing::isMetaAnnotatedWith)));
   }
 
   private static DescribedPredicate<JavaClass> declareTests() {

@@ -10,7 +10,8 @@
   </rule>
   <rule ref="category/java/bestpractices.xml/UnitTestShouldIncludeAssert">
     <properties>
-      <property name="extraAssertMethodNames" value="andExpect"/>
+      <!-- MockMvc's andExpect and RestTestClient's expectStatus assert the response. -->
+      <property name="extraAssertMethodNames" value="andExpect,expectStatus"/>
     </properties>
   </rule>
   <rule ref="category/java/errorprone.xml"/>
