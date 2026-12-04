@@ -1,6 +1,6 @@
 # 設計：外部 API（zipcloud）を呼ぶ住所検索
 
-**状態：設計。未実装。**
+**状態：実装済み（`feat/zipcloud-address`）。実装で変えた点は「実装後の変更」に記す。**
 
 「（利用者）」は利用者が決めた事項、「（設計者判断）」は設計者が提案し、利用者が会話で了承した事項、「（設計者判断・未確認）」は本書で初めて示す事項である。
 
@@ -150,6 +150,13 @@ org.kajip.app.address
 3. `web` から `client` を参照すると `check` が失敗する。
 4. UT の実行中に zipcloud への接続が起きない。
 5. IT が zipcloud を呼ぶのは 2 回のみである。
+
+## 実装後の変更
+
+- `spring-boot-starter-restclient` を依存に加えた。Spring Boot 4 では `RestClient.Builder` とタイムアウトの設定（`HttpClientSettings`）が別の starter に分かれているため。
+- zipcloud の本文はバイト列で受け、`JsonMapper` で読む。zipcloud は charset の無い `text/plain` で返し、文字列で受けると ISO-8859-1 として読まれて文字化けするため。
+- 空の本文も 502 とする。
+- タイムアウトと接続拒否は、応答を返さないローカルのソケットと閉じたポートを相手に、本物の HTTP クライアントで UT する。偽のサーバーでは request factory が差し替わり、タイムアウトの設定を確かめられないため。
 
 ## 実装者に委ねること
 
