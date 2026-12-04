@@ -17,12 +17,17 @@ classDiagram
   class GreetingRepository {
     <<interface>>
   }
-  class GreetingController {
+  class GreetingService {
     -GreetingRepository repository
+    +findAll() List~Greeting~
+  }
+  class GreetingController {
+    -GreetingService service
     ~greetings() List~Greeting~
   }
   class HelloController {
     ~hello() String
   }
-  GreetingController --> GreetingRepository : repository
+  GreetingService --> GreetingRepository : repository
+  GreetingController --> GreetingService : service
 ```

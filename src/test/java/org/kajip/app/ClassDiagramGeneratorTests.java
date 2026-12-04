@@ -37,7 +37,8 @@ class ClassDiagramGeneratorTests {
   @Test
   void rendersFieldReferencesBetweenMainClasses() throws URISyntaxException {
     assertThat(ClassDiagramGenerator.render(mainClassesDir()))
-        .contains("GreetingController --> GreetingRepository : repository");
+        .contains("GreetingController --> GreetingService : service")
+        .contains("GreetingService --> GreetingRepository : repository");
   }
 
   @Test

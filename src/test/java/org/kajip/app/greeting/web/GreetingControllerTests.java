@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.kajip.app.greeting.domain.Greeting;
-import org.kajip.app.greeting.persistence.GreetingRepository;
+import org.kajip.app.greeting.service.GreetingService;
 import org.kajip.testing.UnitTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -21,11 +21,11 @@ class GreetingControllerTests {
 
   @Autowired private MockMvc mockMvc;
 
-  @MockitoBean private GreetingRepository repository;
+  @MockitoBean private GreetingService service;
 
   @Test
-  void greetingsReturnsWhatTheRepositoryFinds() throws Exception {
-    given(repository.findAll()).willReturn(List.of(new Greeting(1L, "Hi")));
+  void greetingsReturnsWhatTheServiceFinds() throws Exception {
+    given(service.findAll()).willReturn(List.of(new Greeting(1L, "Hi")));
 
     mockMvc
         .perform(get("/greetings"))

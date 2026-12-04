@@ -2,21 +2,21 @@ package org.kajip.app.greeting.web;
 
 import java.util.List;
 import org.kajip.app.greeting.domain.Greeting;
-import org.kajip.app.greeting.persistence.GreetingRepository;
+import org.kajip.app.greeting.service.GreetingService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class GreetingController {
 
-  private final GreetingRepository repository;
+  private final GreetingService service;
 
-  GreetingController(GreetingRepository repository) {
-    this.repository = repository;
+  GreetingController(GreetingService service) {
+    this.service = service;
   }
 
   @GetMapping("/greetings")
   List<Greeting> greetings() {
-    return repository.findAll();
+    return service.findAll();
   }
 }
