@@ -11,7 +11,9 @@ import com.tngtech.archunit.lang.ArchRule;
 import java.lang.annotation.Annotation;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Checks that every test class in a source set carries the annotation of its category. */
 public final class ClassificationRules {
@@ -30,19 +32,22 @@ public final class ClassificationRules {
 
   public static ArchRule testClassesAreAnnotatedWithAnyOf(
       List<Class<? extends Annotation>> annotations) {
-    return classes()
-        .that(declareTests())
-        .and()
-        .areTopLevelClasses()
-        .should(be(annotatedWithAnyOf(annotations)));
+    return classes().that(declareTests()).should(be(annotatedOrEnclosedByAnyOf(annotations)));
   }
 
-  private static DescribedPredicate<JavaClass> annotatedWithAnyOf(
+  // JUnit tags on a class also apply to its @Nested classes, so the outer class may carry them.
+  private static DescribedPredicate<JavaClass> annotatedOrEnclosedByAnyOf(
       List<Class<? extends Annotation>> annotations) {
     return DescribedPredicate.describe(
-        "annotated with any of "
+        "annotated, or enclosed by a class annotated, with any of "
             + annotations.stream().map(Class::getSimpleName).collect(Collectors.joining(", ")),
-        javaClass -> annotations.stream().anyMatch(javaClass::isAnnotatedWith));
+        javaClass ->
+            Stream.iterate(
+                    Optional.of(javaClass),
+                    Optional::isPresent,
+                    current -> current.flatMap(JavaClass::getEnclosingClass))
+                .map(Optional::get)
+                .anyMatch(enclosing -> annotations.stream().anyMatch(enclosing::isAnnotatedWith)));
   }
 
   private static DescribedPredicate<JavaClass> declareTests() {
