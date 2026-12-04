@@ -66,6 +66,19 @@ classDiagram
     +town() String
     +zipcode() String
   }
+  class AddressLookupFailedException {
+    -long serialVersionUID
+  }
+  class AddressLookupTimeoutException {
+    -long serialVersionUID
+  }
+  class AddressNotFoundException {
+    -long serialVersionUID
+  }
+  class AddressService {
+    -ZipcloudClient client
+    +findByZipcode(String) List~Address~
+  }
   class Greeting {
     <<record>>
     -Long id
@@ -112,6 +125,7 @@ classDiagram
   ZipcloudResponse --> ZipcloudResponse : results
   ZipcloudResponse --> Result : results
   ZipcloudException <|-- ZipcloudTimeoutException
+  AddressService --> ZipcloudClient : client
   GreetingService --> GreetingRepository : repository
   GreetingController --> GreetingService : service
 ```
