@@ -67,6 +67,23 @@ configurations["integrationTestRuntimeOnly"].extendsFrom(configurations.testRunt
 
 val integrationTest = tasks.named<Test>("integrationTest")
 
+// Runs only the endpoint tests, against ENDPOINT_TEST_BASE_URL when it is set or else the app
+// started in the test JVM. integrationTest never receives the URL, so check cannot reach a deployment.
+val endpointTest = tasks.register<Test>("endpointTest") {
+	group = "verification"
+	description = "Runs the endpoint tests against ENDPOINT_TEST_BASE_URL or a locally started app."
+	val integrationTestSourceSet = sourceSets["integrationTest"]
+	testClassesDirs = integrationTestSourceSet.output.classesDirs
+	classpath = integrationTestSourceSet.runtimeClasspath
+	useJUnitPlatform { includeTags("endpoint") }
+	val baseUrl = providers.environmentVariable("ENDPOINT_TEST_BASE_URL")
+	inputs.property("baseUrl", baseUrl.orElse(""))
+	doFirst { baseUrl.orNull?.let { systemProperty("endpoint-test.base-url", it) } }
+	// The deployment's state is not an input Gradle can see, so a previous pass proves nothing.
+	outputs.upToDateWhen { false }
+	shouldRunAfter(integrationTest)
+}
+
 tasks.withType<JavaCompile>().configureEach {
 	options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
 }
