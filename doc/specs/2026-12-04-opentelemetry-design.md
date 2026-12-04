@@ -1,6 +1,6 @@
 # 設計：OpenTelemetry によるトレースとメトリクス
 
-**状態：設計。未実装。**
+**状態：実装済み（`feat/opentelemetry`）。実装で変えた点は「実装後の記録」に記す。**
 
 「（利用者）」は利用者が決めた事項、「（設計者判断）」は設計者が提案し、利用者が会話で了承した事項、「（設計者判断・未確認）」は本書で初めて示す事項である。
 
@@ -112,6 +112,19 @@
 4. ログに trace ID が出る。
 5. Dev Container の通常の起動では `lgtm` が立ち上がらない。
 6. `scripts/smoke-test.sh` が成功する。
+
+## 実装後の記録
+
+- プロパティの名前は、jar に同梱の configuration metadata で確かめた。`management.otlp.metrics.export.enabled` は既定が `true` のため、明示的に `false` にすることが必須である。
+- `otel-local` では、手元で早く見られるよう、メトリクスの送信間隔を 10 秒にした（既定は 1 分）。
+- `traceparent` の伝播の試験は IT に置いた。スライスの試験（`@RestClientTest`）では何もしない tracer が使われ、伝播を確かめられないため。
+- `lgtm` は Dev Container と同じ Compose のプロジェクト名（`-p spring-boot-template_devcontainer`）で起動しないと、別のネットワークに立ち、アプリから見えない。手順に明記した。
+- 手元で確かめた結果：
+  - Tempo に `/greetings`、`/addresses/{zipcode}` のトレースが届き、zipcloud の呼び出しが子のスパンとして繋がった。
+  - Prometheus に HTTP と JVM のメトリクスが届いた。
+  - 既定の設定でも、要求の処理中のログに trace ID が付いた。
+  - 既定の設定で 75 秒動かして、送信の失敗のログが無かった。
+  - `lgtm` は約 580MB のメモリを使った。
 
 ## 実装者に委ねること
 
