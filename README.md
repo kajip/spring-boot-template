@@ -171,14 +171,16 @@ docker volume rm <プロジェクトフォルダ名>_devcontainer_db-data
 | コード規約 | PMD | `config/pmd/ruleset.xml` |
 | 書式 | Spotless（google-java-format） | `build.gradle.kts` |
 | テスト漏れ | JaCoCo（UT と IT の合算で行カバレッジ 80% 以上） | `build.gradle.kts` |
-| テストの検証漏れ | PIT（UT のみで、ミューテーションスコア 80% 以上） | `build.gradle.kts` |
+| テストの検証漏れ | PIT（UT のみで、ミューテーションスコア 80% 以上。週 1 回の定期実行では UT と IT） | `build.gradle.kts`、`.github/workflows/full-pitest.yml` |
 | 設計ルール | ArchUnit | `src/test/java/org/kajip/app/ArchitectureTests.java` |
 
 ```sh
 ./gradlew spotlessApply   # 書式を自動修正
 ```
 
-カバレッジとミューテーションスコアはプロジェクト全体で判定し、`*Application` クラスは対象外とする。`check` は `typos`、`tbls`、`db` への接続を使うため、コンテナ内で実行する。
+カバレッジとミューテーションスコアはプロジェクト全体で判定し、`*Application` クラスは対象外とする。
+
+PIT は PR ごとには UT のみで流す。IT は変異のたびに Spring と PostgreSQL の起動を繰り返し遅いため、UT と IT を対象にした PIT は週 1 回（月曜 03:00 JST）の GitHub Actions（`full-pitest.yml`）で流す。スコアが 80% を下回るとワークフローが失敗し、GitHub の通常の通知で知らせる。レポートは artifact `pitest-full-report` として 90 日残る。手元では `./gradlew pitest -Ppitest.full` で流せる。本物の zipcloud を呼ぶ `AddressEndpointTests` は対象から外す。呼び出しが変異の数だけ増え、zipcloud の不調で試験が失敗するとスコアが実際より高く出るためである。`check` は `typos`、`tbls`、`db` への接続を使うため、コンテナ内で実行する。
 
 ### レポートの確認
 
@@ -192,6 +194,7 @@ open build/reports/jacoco/test/html/index.html                   # カバレッ�
 open build/reports/jacoco/jacocoIntegrationTestReport/html/index.html  # カバレッジ（IT）
 open build/reports/pmd/main.html                                 # PMD
 open build/reports/pitest/index.html                             # PIT
+open build/reports/pitest-full/index.html                        # PIT（UT と IT、-Ppitest.full の実行後）
 ```
 
 コンテナ内から確認する場合は、プロジェクト直下（`/workspace`）で JDK 付属の `jwebserver` を起動する。`-d` には絶対パスが必要なため `$PWD` を使う。

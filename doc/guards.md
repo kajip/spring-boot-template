@@ -64,7 +64,7 @@ Dev Container 内で実行する。CI でも同じ内容を実行する。
 | 書式の崩れ | Spotless | 差分なし |
 | 動作の不具合と Bean の定義漏れ | JUnit | 全件成功 |
 | テストの実行漏れ | JaCoCo | 行カバレッジ 80% 以上 |
-| テストの検証漏れ | PIT | ミューテーションスコア 80% 以上 |
+| テストの検証漏れ | PIT | ミューテーションスコア 80% 以上（PR ごとは UT のみ、週 1 回の定期実行では UT と IT） |
 | 設計の崩れ | ArchUnit | 配置、依存方向、循環など全ルール |
 | 生成物の古さと直接編集 | テストと `verifySchemaDoc` | `doc/autogen/` が再生成の結果と一致 |
 | Stop hook の不具合 | `testClaudeHooks`（擬似の Dev Container CLI で試験） | 全シナリオ成功 |
