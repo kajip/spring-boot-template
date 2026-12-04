@@ -52,9 +52,10 @@ Agent を動かす、または GitHub の設定を行う場合に追加で必要
 コマンドパレットから `Dev Containers: Reopen in Container` を実行し、コンテナ内のターミナルで以下を実行する。
 
 ```sh
-./gradlew test      # テスト
-./gradlew build     # 全検査を含むビルド（JAR だけなら bootJar）
-./gradlew bootRun   # 起動（http://localhost:8080）
+./gradlew test             # UT
+./gradlew integrationTest  # IT（PostgreSQL を使う）
+./gradlew build            # 全検査を含むビルド（JAR だけなら bootJar）
+./gradlew bootRun          # 起動（http://localhost:8080）
 ```
 
 8080 番ポートはホストへ転送される。
@@ -65,7 +66,7 @@ Agent を動かす、または GitHub の設定を行う場合に追加で必要
 
 ```sh
 npx @devcontainers/cli up --workspace-folder .
-npx @devcontainers/cli exec --workspace-folder . ./gradlew test
+npx @devcontainers/cli exec --workspace-folder . ./gradlew test integrationTest
 ```
 
 CLI はポート転送を行わないため、起動したアプリへのホストからのアクセスには VS Code を使う。
@@ -90,6 +91,21 @@ org.kajip.app
 
 `web` から `persistence` への直接の依存は許す。処理が増えた機能では、層を追加するときに `ArchitectureTests` も合わせて変更する。
 
+## テストの構成
+
+テストは PostgreSQL に繋ぐかどうかで UT と IT に分ける。テスト仕様書や結果報告書で区分ごとに集計できるよう、結果は区分ごとに出力する。
+
+| 区分 | 定義 | 置き場所 | アノテーション | タスク |
+|---|---|---|---|---|
+| UT | PostgreSQL に繋がない（`@WebMvcTest` などの部分的な起動を含む） | `src/test/java` | `@UnitTest`（タグ `unit`） | `test` |
+| IT | PostgreSQL に繋ぐ | `src/integrationTest/java` | `@IntegrationTest`（タグ `integration`） | `integrationTest` |
+
+- アノテーションは `src/testFixtures/java/org/kajip/testing` にあり、両方のテストから使う。
+- テストクラスに置き場所のアノテーションが無いと、`check` が失敗する（`TestClassificationTests`、`IntegrationTestClassificationTests`）。
+- `ArchitectureTests` は本番コードの動作を検証しないため、`@ArchTag("architecture")` を付けて UT と区別する。
+- UT は DB の接続先に解決できないホストを渡されるため、DB に繋ごうとすると失敗する。
+- 結果は `build/test-results/test/` と `build/test-results/integrationTest/` に JUnit の XML として残る。
+
 ## データベース
 
 Dev Container を開くと、`.devcontainer/compose.yaml` により開発コンテナ（`app`）と PostgreSQL（`db`）が同時に起動する。
@@ -97,11 +113,11 @@ Dev Container を開くと、`.devcontainer/compose.yaml` により開発コン�
 | データベース | 用途 | 接続先の指定 |
 |---|---|---|
 | `app` | 開発時の起動 | `compose.yaml` の `SPRING_DATASOURCE_*` |
-| `app_test` | Gradle からのテストと PIT | `build.gradle.kts` の `Test` タスクと `pitest` |
+| `app_test` | IT と OpenAPI の生成 | `build.gradle.kts` の `Test` タスク（UT の `test` タスクは除く） |
 
 - スキーマは Flyway で管理し、起動時に `src/main/resources/db/migration` を適用する。
-- IDE からテストを直接実行すると、接続先の上書きが効かず `app` に繋がる。`app_test` を使うには `./gradlew test` で実行する。
-- テストは書き込みをロールバックし、`app_test` をマイグレーション直後の状態に保つ（[方針](.claude/rules/test-database.md)）。
+- IDE からテストを直接実行すると、接続先の上書きが効かず `app` に繋がる。`app_test` を使うには `./gradlew integrationTest` で実行する。
+- IT は書き込みをロールバックし、`app_test` をマイグレーション直後の状態に保つ（[方針](.claude/rules/test-database.md)）。
 - データは volume に永続化され、コンテナを作り直しても残る。
 
 データを初期化するときは、ホストでコンテナを止めて DB の volume を削除し、Dev Container を起動し直す。`down -v` は共有の Gradle キャッシュも削除対象になるため使わない。
@@ -122,8 +138,8 @@ docker volume rm <プロジェクトフォルダ名>_devcontainer_db-data
 | Bean の定義漏れ | `SpringBootTemplateApplicationTests` | 既定の設定で起動できるかを検証 |
 | コード規約 | PMD | `config/pmd/ruleset.xml` |
 | 書式 | Spotless（google-java-format） | `build.gradle.kts` |
-| テスト漏れ | JaCoCo（行カバレッジ 80% 以上） | `build.gradle.kts` |
-| テストの検証漏れ | PIT（ミューテーションスコア 80% 以上） | `build.gradle.kts` |
+| テスト漏れ | JaCoCo（UT と IT の合算で行カバレッジ 80% 以上） | `build.gradle.kts` |
+| テストの検証漏れ | PIT（UT のみで、ミューテーションスコア 80% 以上） | `build.gradle.kts` |
 | 設計ルール | ArchUnit | `src/test/java/org/kajip/app/ArchitectureTests.java` |
 
 ```sh
@@ -137,10 +153,13 @@ docker volume rm <プロジェクトフォルダ名>_devcontainer_db-data
 `build/` はホストと共有されるため、`./gradlew check` の実行後に macOS 側のターミナルからプロジェクト直下で開ける。コンテナ内では `open` を使えない。
 
 ```sh
-open build/reports/tests/test/index.html        # テスト結果
-open build/reports/jacoco/test/html/index.html  # カバレッジ
-open build/reports/pmd/main.html                # PMD
-open build/reports/pitest/index.html            # PIT
+open build/reports/tests/test/index.html                         # UT の結果
+open build/reports/tests/integrationTest/index.html              # IT の結果
+open build/reports/jacoco/jacocoMergedReport/html/index.html     # カバレッジ（合算）
+open build/reports/jacoco/test/html/index.html                   # カバレッジ（UT）
+open build/reports/jacoco/jacocoIntegrationTestReport/html/index.html  # カバレッジ（IT）
+open build/reports/pmd/main.html                                 # PMD
+open build/reports/pitest/index.html                             # PIT
 ```
 
 コンテナ内から確認する場合は、プロジェクト直下（`/workspace`）で JDK 付属の `jwebserver` を起動する。`-d` には絶対パスが必要なため `$PWD` を使う。
@@ -151,8 +170,10 @@ jwebserver -d "$PWD/build/reports" -p 8000
 
 VS Code がポートを転送すると、ブラウザで以下の URL を開ける。
 
-- テスト結果: `http://localhost:8000/tests/test/`
-- カバレッジ: `http://localhost:8000/jacoco/test/html/`
+- テスト結果: `http://localhost:8000/tests/test/`（UT）、`http://localhost:8000/tests/integrationTest/`（IT）
+- カバレッジ: `http://localhost:8000/jacoco/jacocoMergedReport/html/`（合算）
+
+JaCoCo は UT、IT、合算のそれぞれについて、HTML と同じ場所に XML も出力する。
 - PMD: `http://localhost:8000/pmd/main.html`
 - PIT: `http://localhost:8000/pitest/`
 

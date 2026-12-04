@@ -7,7 +7,7 @@ Git で管理する主なファイルの構成。`build/` と `.gradle/` はビ�
 ├── .claude/                     Claude Code の設定
 │   ├── hooks/run-check.sh       応答終了時に generateDocs と check を実行する Stop hook
 │   ├── hooks/run-check.test.sh  Stop hook の試験（check で実行）
-│   ├── rules/test-database.md   テストの DB の片付け方針（src/test/ の編集時に読み込む）
+│   ├── rules/test-database.md   テストの DB の片付け方針（src/integrationTest/ の編集時に読み込む）
 │   └── settings.json            hook の登録と操作の拒否
 ├── .devcontainer/               開発環境
 │   ├── Dockerfile               開発用イメージ（JDK、typos、tbls）
@@ -31,7 +31,8 @@ Git で管理する主なファイルの構成。`build/` と `.gradle/` はビ�
 │   ├── directory-structure.md   この文書
 │   ├── github-setup.md          複製時の GitHub の設定手順
 │   ├── guards.md                ガードの説明
-│   └── parameters.md            環境変数とパラメータの一覧
+│   ├── parameters.md            環境変数とパラメータの一覧
+│   └── specs/                   設計書と実装計画
 ├── gradle/wrapper/              Gradle Wrapper の本体と設定
 ├── scripts/
 │   ├── agent-github-token.sh    Agent 用 GitHub App のトークン発行
@@ -42,7 +43,9 @@ Git で管理する主なファイルの構成。`build/` と `.gradle/` はビ�
 │   │   └── resources/
 │   │       ├── application.properties
 │   │       └── db/migration/    Flyway のマイグレーション
-│   └── test/java/org/kajip/app/ テスト、設計ルール、クラス図の生成器
+│   ├── test/java/org/kajip/app/ UT、設計ルール、クラス図の生成器
+│   ├── integrationTest/java/org/kajip/app/ IT（PostgreSQL を使う）
+│   └── testFixtures/java/org/kajip/testing/ UT と IT が共有する区分のアノテーションと検査
 ├── .dockerignore                Docker イメージのビルドから除外するファイル
 ├── .gitattributes               改行コードなどの Git 属性
 ├── .gitignore                   Git の管理から除外するファイル

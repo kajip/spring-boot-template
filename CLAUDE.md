@@ -24,7 +24,7 @@ npx -y @devcontainers/cli exec --workspace-folder . ./gradlew <タスク>
 ```
 
 - `.devcontainer/` を変更したら、`up` に `--remove-existing-container` を付けて作り直す。既存のコンテナでは変更が反映されないことがある。
-- Dev Container は Compose で PostgreSQL（`db`）と同時に起動する。テストは Gradle の `test` タスク経由で `app_test` に繋ぎ、開発用の `app` と分ける。
+- Dev Container は Compose で PostgreSQL（`db`）と同時に起動する。IT は Gradle の `integrationTest` タスク経由で `app_test` に繋ぎ、開発用の `app` と分ける。UT は DB に繋がない。
 - スキーマの変更は `src/main/resources/db/migration` に Flyway のマイグレーションとして追加する。適用済みのファイルは書き換えない。
 - `docker compose down -v` は共有の Gradle キャッシュも削除対象になるため使わない。
 - ホスト上で Dev Container を検証するときは、ワークスペースをホームディレクトリ配下に置く。`/private/tmp` では起動に失敗した実績がある。
@@ -35,7 +35,8 @@ npx -y @devcontainers/cli exec --workspace-folder . ./gradlew <タスク>
 |---|---|
 | `check` | テスト、全静的解析（javac lint、typos、PMD、Spotless、JaCoCo、PIT、ArchUnit）、生成物の鮮度確認 |
 | `generateDocs` | クラス図、ER 図、OpenAPI の再生成 |
-| `test` | テストのみ |
+| `test` | UT のみ（`src/test`） |
+| `integrationTest` | IT のみ（`src/integrationTest`、PostgreSQL を使う） |
 | `spotlessApply` | 書式の自動修正 |
 | `bootRun` | アプリの起動（8080 番） |
 

@@ -67,7 +67,7 @@ Agent 専用の App をリポジトリごとに作る。作者は自分の Pull 
 | `settings.gradle.kts` | `rootProject.name` |
 | `build.gradle.kts` | `group`、`mainClass`、`pitest` のパッケージ名 |
 | `src/main/resources/application.properties` | `spring.application.name` |
-| `src/main/java`、`src/test/java` | パッケージ名、`SpringBootTemplateApplication` と `SpringBootTemplateApplicationTests` のクラス名 |
+| `src/main/java`、`src/test/java`、`src/integrationTest/java` | パッケージ名、`SpringBootTemplateApplication` と `SpringBootTemplateApplicationTests` のクラス名 |
 | `src/test/.../ArchitectureTests.java` | パッケージ名の文字列 |
 | `.devcontainer/devcontainer.json` | `name`、開発用イメージ名 `spring-boot-template-dev` |
 | `.devcontainer/compose.yaml` | 開発用イメージ名 `spring-boot-template-dev` |
