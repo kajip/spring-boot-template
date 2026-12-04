@@ -80,6 +80,7 @@ classDiagram
     +findByZipcode(String) List~Address~
   }
   class AddressController {
+    -String PROBLEM
     -AddressService service
     ~addresses(String) List~Address~
   }
@@ -112,7 +113,12 @@ classDiagram
     +update(long, String) Greeting
   }
   class GreetingController {
+    -String BAD_REQUEST
     -String BY_ID
+    -String INVALID
+    -String NOT_FOUND
+    -String NOT_FOUND_CODE
+    -String PROBLEM
     -GreetingService service
     ~create(GreetingRequest) ResponseEntity~Greeting~
     ~delete(long) void

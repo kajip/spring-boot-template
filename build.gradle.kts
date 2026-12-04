@@ -27,6 +27,10 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-jdbc")
 	implementation("org.springframework.boot:spring-boot-starter-flyway")
 	implementation("org.springframework.boot:spring-boot-starter-restclient")
+	// Compile only: the annotations describe error responses for the OpenAPI document, which is
+	// generated in tests; production neither serves the document nor needs these classes.
+	// Keep in step with the version springdoc brings into the test classpath.
+	compileOnly("io.swagger.core.v3:swagger-annotations:3.0.0")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.flywaydb:flyway-database-postgresql")
