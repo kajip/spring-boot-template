@@ -9,4 +9,5 @@
 
 # Inside the paths above, but they define the gates and the agent's own instructions.
 /src/test/java/org/kajip/app/ArchitectureTests.java @kajip
+/src/test/java/org/kajip/app/TestClassificationTests.java @kajip
 /doc/agent-workflow.md @kajip

@@ -71,7 +71,7 @@ Agent 専用の App をリポジトリごとに作る。作者は自分の Pull 
 | `src/test/.../ArchitectureTests.java` | パッケージ名の文字列 |
 | `.devcontainer/devcontainer.json` | `name`、開発用イメージ名 `spring-boot-template-dev` |
 | `.devcontainer/compose.yaml` | 開発用イメージ名 `spring-boot-template-dev` |
-| `.github/CODEOWNERS` | `@kajip` をレビュー担当者に。`ArchitectureTests.java` のパス。担当者にはリポジトリへの書き込み権限が要る |
+| `.github/CODEOWNERS` | `@kajip` をレビュー担当者に。`ArchitectureTests.java` と `TestClassificationTests.java` のパス。担当者にはリポジトリへの書き込み権限が要る |
 | `.github/agent-app.env` | App ID と Installation ID |
 | `scripts/agent-github-token.sh` | 秘密鍵の既定のパスの App 名 |
 | `doc/agent-workflow.md` | コミットの名義（App 名と Bot のユーザー ID）、秘密鍵のパス |

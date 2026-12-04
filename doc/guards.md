@@ -84,7 +84,7 @@ Dev Container 内で実行する。CI でも同じ内容を実行する。
 
 `.github/rulesets/main.json` は設定時に一度送る入力で、ファイルを変えても GitHub には反映されない。変更手順は [GitHub の設定手順](github-setup.md#保護ルールを変更するとき) にある。
 
-CODEOWNERS は既定で全パスを対象とするため、新しいパスは人のレビュー対象になる。CI の定義と保護ルールの定義も対象に含まれる。無人の範囲内でも、`ArchitectureTests.java` と `doc/agent-workflow.md` はガードや Agent の指示そのものなので、人のレビュー対象に戻している。
+CODEOWNERS は既定で全パスを対象とするため、新しいパスは人のレビュー対象になる。CI の定義と保護ルールの定義も対象に含まれる。無人の範囲内でも、`ArchitectureTests.java`、`TestClassificationTests.java`（UT と IT の区分の検査）、`doc/agent-workflow.md` はガードや Agent の指示そのものなので、人のレビュー対象に戻している。
 
 唯一の Code Owner は自分の Pull Request を承認できないため、管理者に Pull Request 経由の迂回を許している（`gh pr merge --admin`）。直接の push は管理者でも禁止する。
 

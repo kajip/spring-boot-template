@@ -10,7 +10,7 @@
 |---|---|
 | `doc/`、`README.md`、`src/test/` のみ | CI の成功で自動マージ |
 | それ以外を 1 つでも含む | CI の成功に加えて人の承認が必要 |
-| `src/test/.../ArchitectureTests.java`、`doc/agent-workflow.md` | 無人の範囲内だが、例外として人の承認が必要 |
+| `src/test/.../ArchitectureTests.java`、`src/test/.../TestClassificationTests.java`、`doc/agent-workflow.md` | 無人の範囲内だが、例外として人の承認が必要 |
 | `.github/workflows/` | App では push できない。人が push する |
 
 `src/main/` は当初は人のレビュー対象とする。PIT と ArchUnit の運用実績を確かめてから、無人の範囲を広げる。
