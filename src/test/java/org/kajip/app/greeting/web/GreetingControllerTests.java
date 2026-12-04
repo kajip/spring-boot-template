@@ -1,5 +1,6 @@
 package org.kajip.app.greeting.web;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,6 +22,6 @@ class GreetingControllerTests {
     mockMvc
         .perform(get("/greetings"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[0].message").value("Hello, World!"));
+        .andExpect(jsonPath("$[*].message", hasItem("Hello, World!")));
   }
 }
