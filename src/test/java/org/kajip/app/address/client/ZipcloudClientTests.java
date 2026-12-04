@@ -7,6 +7,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.time.Duration;
@@ -112,5 +115,36 @@ class ZipcloudClientTests {
         .andRespond(withException(new SocketTimeoutException()));
 
     assertThatThrownBy(() -> client.search(ZIPCODE)).isInstanceOf(ZipcloudTimeoutException.class);
+  }
+
+  @Test
+  void searchFailsWithoutTimeoutWhenTheServerRefusesTheConnection() throws IOException {
+    int closedPort;
+    try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+      closedPort = socket.getLocalPort();
+    }
+
+    assertThatThrownBy(() -> realClient(closedPort, Duration.ofMillis(200)).search(ZIPCODE))
+        .isExactlyInstanceOf(ZipcloudException.class);
+  }
+
+  // Uses the real request factory against a local socket that never answers, to prove the read
+  // timeout is applied and recognized; the mock server above replaces that factory.
+  @Test
+  void searchTimesOutAgainstAServerThatNeverAnswers() throws IOException {
+    try (ServerSocket silent = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+      assertThatThrownBy(
+              () -> realClient(silent.getLocalPort(), Duration.ofMillis(200)).search(ZIPCODE))
+          .isInstanceOf(ZipcloudTimeoutException.class);
+    }
+  }
+
+  private static ZipcloudClient realClient(int port, Duration readTimeout) {
+    ZipcloudProperties properties =
+        new ZipcloudProperties(
+            URI.create("http://127.0.0.1:" + port), Duration.ofSeconds(1), readTimeout);
+    return new ZipcloudClient(
+        ZipcloudClientConfiguration.configure(RestClient.builder(), properties).build(),
+        JsonMapper.builder().build());
   }
 }
