@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.kajip.testing.IntegrationTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,13 +26,14 @@ import org.springframework.test.web.servlet.MockMvc;
 @IntegrationTest
 class OpenApiDocumentTests {
 
+  private static final String API_DOCS = "/v3/api-docs";
   private static final Path DOCUMENT = Path.of("doc/autogen/openapi.json");
 
   @Autowired private MockMvc mockMvc;
 
   private String currentDocument() throws Exception {
     return mockMvc
-            .perform(get("/v3/api-docs"))
+            .perform(get(API_DOCS))
             .andReturn()
             .getResponse()
             .getContentAsString(StandardCharsets.UTF_8)
@@ -45,7 +48,7 @@ class OpenApiDocumentTests {
   @Test
   void documentsCreatedAsTheSuccessOfPost() throws Exception {
     mockMvc
-        .perform(get("/v3/api-docs"))
+        .perform(get(API_DOCS))
         .andExpect(jsonPath("$.paths['/greetings'].post.responses['201']").exists())
         .andExpect(jsonPath("$.paths['/greetings'].post.responses['200']").doesNotExist());
   }
@@ -53,9 +56,58 @@ class OpenApiDocumentTests {
   @Test
   void documentsTheMinimumLengthOfAGreetingMessage() throws Exception {
     mockMvc
-        .perform(get("/v3/api-docs"))
+        .perform(get(API_DOCS))
         .andExpect(
             jsonPath("$.components.schemas.GreetingRequest.properties.message.minLength").value(1));
+  }
+
+  @ParameterizedTest(name = "{1} {0} answers {2}")
+  @CsvSource({
+    "/greetings/{id}, get, 404",
+    "/greetings/{id}, get, 400",
+    "/greetings, post, 400",
+    "/greetings/{id}, put, 400",
+    "/greetings/{id}, put, 404",
+    "/greetings/{id}, delete, 400",
+    "/greetings/{id}, delete, 404",
+    "/addresses/{zipcode}, get, 400",
+    "/addresses/{zipcode}, get, 404",
+    "/addresses/{zipcode}, get, 502",
+    "/addresses/{zipcode}, get, 504"
+  })
+  void documentsErrorsAsProblemDetails(String path, String method, String status) throws Exception {
+    mockMvc
+        .perform(get(API_DOCS))
+        .andExpect(
+            jsonPath(
+                    "$.paths['%s'].%s.responses['%s'].content['application/problem+json']"
+                        .formatted(path, method, status))
+                .exists());
+  }
+
+  // springdoc drops its default success response once an operation declares any response itself.
+  @ParameterizedTest(name = "{1} {0} answers {2}")
+  @CsvSource({
+    "/greetings, get, 200",
+    "/greetings/{id}, get, 200",
+    "/greetings, post, 201",
+    "/greetings/{id}, put, 200",
+    "/greetings/{id}, delete, 204",
+    "/addresses/{zipcode}, get, 200"
+  })
+  void keepsTheSuccessOfEveryOperation(String path, String method, String status) throws Exception {
+    mockMvc
+        .perform(get(API_DOCS))
+        .andExpect(
+            jsonPath("$.paths['%s'].%s.responses['%s']".formatted(path, method, status)).exists());
+  }
+
+  @Test
+  void documentsOnlyTheErrorsAnOperationCanAnswer() throws Exception {
+    mockMvc
+        .perform(get(API_DOCS))
+        .andExpect(jsonPath("$.paths['/greetings'].get.responses['404']").doesNotExist())
+        .andExpect(jsonPath("$.paths['/greetings'].post.responses['404']").doesNotExist());
   }
 
   @Test

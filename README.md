@@ -250,7 +250,7 @@ docker run --rm -p 8080:8080 \
 
 ## 依存関係の更新
 
-Dependabot が Gradle、GitHub Actions、2 つの `Dockerfile` のベースイメージの更新を毎週確認し、Pull Request を作る設定である（実物の Pull Request はまだ確認していない）。`build.gradle.kts` などを変更するため、マージには人のレビューが必要となる。
+Dependabot が Gradle、GitHub Actions、2 つの `Dockerfile` のベースイメージの更新を毎週確認し、Pull Request を作る設定である（実物の Pull Request はまだ確認していない）。`build.gradle.kts` などを変更するため、マージには人のレビューが必要となる。Gradle を上げた後は、[古いデーモンを止める](#gradle-を上げた後の古いデーモン)。
 
 次は対象外と見込まれるので、手で更新する。
 
@@ -266,3 +266,20 @@ Dependabot が Gradle、GitHub Actions、2 つの `Dockerfile` のベースイ�
 ## Gradle キャッシュの共有
 
 `~/.gradle` は volume `spring-boot-gradle-cache` に置かれ、このテンプレートから作った全プロジェクトで共有される。依存の再取得を省ける一方、複数のコンテナで同時にビルドすると、約 1 分のロック待ちの後に `Timeout waiting to lock` で失敗することがある。その場合は同時実行を避けるか、`compose.yaml` の volume の `name` をプロジェクト固有に変更する。
+
+### Gradle を上げた後の古いデーモン
+
+Gradle のデーモンはバージョンごとに起動し、使われなくなっても Dev Container の中に約 3 時間残る。Gradle を上げた直後は、古いバージョンのデーモンがメモリを占めたままになる。Docker の VM のメモリ（colima の既定は 2GB、`colima start --memory` で変更）が足りなくなると、ビルドが `Gradle build daemon disappeared unexpectedly` で失敗する。
+
+`./gradlew --stop` は今のバージョンのデーモンしか止めない。全バージョンを止めるには、各バージョンの Gradle で `--stop` を実行する。
+
+```sh
+npx -y @devcontainers/cli exec --workspace-folder . sh -c \
+  'for g in ~/.gradle/wrapper/dists/gradle-*-bin/*/gradle-*/bin/gradle; do "$g" --stop; done'
+```
+
+動いているデーモンとメモリの使用量は次で確かめる。
+
+```sh
+npx -y @devcontainers/cli exec --workspace-folder . sh -c 'ps -eo rss,args | grep "[G]radleDaemon" | awk "{print \$1/1024 \" MB\", \$NF}"'
+```
