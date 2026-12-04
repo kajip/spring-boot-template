@@ -17,12 +17,39 @@ classDiagram
   class GreetingRepository {
     <<interface>>
   }
-  class GreetingController {
+  class GreetingNotFoundException {
+    -long serialVersionUID
+  }
+  class GreetingService {
     -GreetingRepository repository
+    +create(String) Greeting
+    +delete(long) void
+    +findAll() List~Greeting~
+    +findById(long) Greeting
+    -requireExisting(long) void
+    +update(long, String) Greeting
+  }
+  class GreetingController {
+    -String BY_ID
+    -GreetingService service
+    ~create(GreetingRequest) ResponseEntity~Greeting~
+    ~delete(long) void
+    ~greeting(long) Greeting
     ~greetings() List~Greeting~
+    ~update(long, GreetingRequest) Greeting
+  }
+  class GreetingExceptionHandler {
+    ~invalid(MethodArgumentNotValidException) ProblemDetail
+    ~notFound(GreetingNotFoundException) ProblemDetail
+  }
+  class GreetingRequest {
+    <<record>>
+    -String message
+    +message() String
   }
   class HelloController {
     ~hello() String
   }
-  GreetingController --> GreetingRepository : repository
+  GreetingService --> GreetingRepository : repository
+  GreetingController --> GreetingService : service
 ```

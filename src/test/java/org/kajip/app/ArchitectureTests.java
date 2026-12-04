@@ -1,7 +1,7 @@
 package org.kajip.app;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -11,6 +11,8 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.GeneralCodingRules;
 import org.springframework.data.repository.Repository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RestController;
 
 // ArchUnit runs the @ArchTest fields as tests, which PMD does not recognize.
@@ -21,8 +23,14 @@ class ArchitectureTests {
 
   // Anchored to this project: "..web.." alone would also match org.springframework.web.
   private static final String WEB = "org.kajip.app..web..";
+  private static final String SERVICE = "org.kajip.app..service..";
   private static final String DOMAIN = "org.kajip.app..domain..";
   private static final String PERSISTENCE = "org.kajip.app..persistence..";
+
+  private static final String WEB_LAYER = "Web";
+  private static final String SERVICE_LAYER = "Service";
+  private static final String PERSISTENCE_LAYER = "Persistence";
+  private static final String DOMAIN_LAYER = "Domain";
 
   @ArchTest
   static final ArchRule FEATURE_CLASSES_BELONG_TO_A_LAYER =
@@ -30,7 +38,7 @@ class ArchitectureTests {
           .that()
           .resideOutsideOfPackage("org.kajip.app")
           .should()
-          .resideInAnyPackage(WEB, DOMAIN, PERSISTENCE);
+          .resideInAnyPackage(WEB, SERVICE, DOMAIN, PERSISTENCE);
 
   @ArchTest
   static final ArchRule ONLY_THE_ENTRY_POINT_IS_IN_THE_ROOT_PACKAGE =
@@ -41,26 +49,42 @@ class ArchitectureTests {
           .haveSimpleNameEndingWith("Application");
 
   @ArchTest
-  static final ArchRule DOMAIN_DOES_NOT_DEPEND_ON_OTHER_LAYERS =
-      noClasses()
-          .that()
-          .resideInAPackage(DOMAIN)
-          .should()
-          .dependOnClassesThat()
-          .resideInAnyPackage(WEB, PERSISTENCE);
-
-  @ArchTest
-  static final ArchRule PERSISTENCE_DOES_NOT_DEPEND_ON_WEB =
-      noClasses()
-          .that()
-          .resideInAPackage(PERSISTENCE)
-          .should()
-          .dependOnClassesThat()
-          .resideInAPackage(WEB);
+  static final ArchRule LAYERS_DEPEND_ONLY_DOWNWARD =
+      layeredArchitecture()
+          .consideringOnlyDependenciesInLayers()
+          .layer(WEB_LAYER)
+          .definedBy(WEB)
+          .layer(SERVICE_LAYER)
+          .definedBy(SERVICE)
+          .layer(PERSISTENCE_LAYER)
+          .definedBy(PERSISTENCE)
+          .layer(DOMAIN_LAYER)
+          .definedBy(DOMAIN)
+          .whereLayer(WEB_LAYER)
+          .mayNotBeAccessedByAnyLayer()
+          .whereLayer(SERVICE_LAYER)
+          .mayOnlyBeAccessedByLayers(WEB_LAYER)
+          .whereLayer(PERSISTENCE_LAYER)
+          .mayOnlyBeAccessedByLayers(SERVICE_LAYER)
+          .whereLayer(DOMAIN_LAYER)
+          .mayOnlyBeAccessedByLayers(WEB_LAYER, SERVICE_LAYER, PERSISTENCE_LAYER);
 
   @ArchTest
   static final ArchRule CONTROLLERS_RESIDE_IN_WEB =
       classes().that().areAnnotatedWith(RestController.class).should().resideInAPackage(WEB);
+
+  @ArchTest
+  static final ArchRule SERVICES_RESIDE_IN_SERVICE =
+      classes().that().areAnnotatedWith(Service.class).should().resideInAPackage(SERVICE);
+
+  // The service layer owns transaction boundaries, so code copied from it keeps them.
+  @ArchTest
+  static final ArchRule SERVICES_ARE_TRANSACTIONAL =
+      classes()
+          .that()
+          .areAnnotatedWith(Service.class)
+          .should()
+          .beAnnotatedWith(Transactional.class);
 
   @ArchTest
   static final ArchRule REPOSITORIES_RESIDE_IN_PERSISTENCE =

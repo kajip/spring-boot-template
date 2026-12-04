@@ -79,17 +79,26 @@ CLI はポート転送を行わないため、起動したアプリへのホス�
 org.kajip.app
 ├── SpringBootTemplateApplication  起動クラスのみをルートに置く
 └── <機能>/
-    ├── web/                       Controller
+    ├── web/                       Controller、入力の型、例外から HTTP 応答への変換
+    ├── service/                   業務ロジック（@Service）
     ├── domain/                    ドメインモデル
     └── persistence/               Repository
 ```
 
-- `domain` は `web` と `persistence` に依存しない。
-- `persistence` は `web` に依存しない。
+層は上から下へのみ依存する。
+
+| 層 | 依存してよい層 |
+|---|---|
+| `web` | `service`、`domain` |
+| `service` | `persistence`、`domain` |
+| `persistence` | `domain` |
+| `domain` | なし |
+
+- `web` から `persistence` を直に呼ばない。
 - 機能の間で依存を循環させない。
 - フィールド注入と標準出力を使わない。
 
-`web` から `persistence` への直接の依存は許す。処理が増えた機能では、層を追加するときに `ArchitectureTests` も合わせて変更する。
+層を追加するときは `ArchitectureTests` も合わせて変更する。見本は `greeting` 機能にある。
 
 ## テストの構成
 
