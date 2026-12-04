@@ -23,14 +23,19 @@ classDiagram
   class GreetingService {
     -GreetingRepository repository
     +create(String) Greeting
+    +delete(long) void
     +findAll() List~Greeting~
     +findById(long) Greeting
+    -requireExisting(long) void
+    +update(long, String) Greeting
   }
   class GreetingController {
     -GreetingService service
     ~create(GreetingRequest) ResponseEntity~Greeting~
+    ~delete(long) void
     ~greeting(long) Greeting
     ~greetings() List~Greeting~
+    ~update(long, GreetingRequest) Greeting
   }
   class GreetingExceptionHandler {
     ~notFound(GreetingNotFoundException) ProblemDetail

@@ -25,4 +25,21 @@ public class GreetingService {
   public Greeting create(String message) {
     return repository.save(new Greeting(null, message));
   }
+
+  public Greeting update(long id, String message) {
+    requireExisting(id);
+    return repository.save(new Greeting(id, message));
+  }
+
+  public void delete(long id) {
+    requireExisting(id);
+    repository.deleteById(id);
+  }
+
+  // Spring Data JDBC's save returns normally for a missing id instead of reporting it.
+  private void requireExisting(long id) {
+    if (!repository.existsById(id)) {
+      throw new GreetingNotFoundException(id);
+    }
+  }
 }
