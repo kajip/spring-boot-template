@@ -79,6 +79,16 @@ classDiagram
     -ZipcloudClient client
     +findByZipcode(String) List~Address~
   }
+  class AddressController {
+    -AddressService service
+    ~addresses(String) List~Address~
+  }
+  class AddressExceptionHandler {
+    ~failed(AddressLookupFailedException) ProblemDetail
+    ~notFound(AddressNotFoundException) ProblemDetail
+    -problem(HttpStatus, String, String) ProblemDetail
+    ~timedOut(AddressLookupTimeoutException) ProblemDetail
+  }
   class Greeting {
     <<record>>
     -Long id
@@ -126,6 +136,7 @@ classDiagram
   ZipcloudResponse --> Result : results
   ZipcloudException <|-- ZipcloudTimeoutException
   AddressService --> ZipcloudClient : client
+  AddressController --> AddressService : service
   GreetingService --> GreetingRepository : repository
   GreetingController --> GreetingService : service
 ```

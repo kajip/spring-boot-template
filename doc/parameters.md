@@ -10,6 +10,14 @@
 | `SPRING_DATASOURCE_USERNAME` | 接続ユーザー | - |
 | `SPRING_DATASOURCE_PASSWORD` | 接続パスワード | - |
 
+次は任意。`application.properties` に既定値を持つ。
+
+| 環境変数 | 説明 | 既定値 |
+|---|---|---|
+| `ZIPCLOUD_BASE_URL` | zipcloud の接続先 | `https://zipcloud.ibsnet.co.jp` |
+| `ZIPCLOUD_CONNECT_TIMEOUT` | zipcloud への接続のタイムアウト | `2s` |
+| `ZIPCLOUD_READ_TIMEOUT` | zipcloud の応答を待つタイムアウト | `5s` |
+
 そのほかの Spring Boot のプロパティも、同じ規則の環境変数で上書きできる。
 
 ## 開発環境
@@ -31,8 +39,9 @@
 
 | 設定場所 | パラメータ | 値 | 説明 |
 |---|---|---|---|
-| `build.gradle.kts` の `Test` タスク | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://db:5432/app_test` | テストの接続先。ユーザーとパスワードは開発環境の値を使う |
-| `build.gradle.kts` の `pitest` | `-Dspring.datasource.url` | `jdbc:postgresql://db:5432/app_test` | PIT の子プロセスの接続先 |
+| `build.gradle.kts` の `Test` タスク | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://db:5432/app_test` | IT の接続先。ユーザーとパスワードは開発環境の値を使う |
+| `build.gradle.kts` の `test` タスク | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://unit-tests-use-no-database.invalid/none` | UT が DB に繋がないための、解決できない接続先 |
+| `build.gradle.kts` の `test` タスク | `ZIPCLOUD_BASE_URL` | `https://unit-tests-use-no-network.invalid` | UT が zipcloud に繋がないための、解決できない接続先 |
 | `.tbls.yml` | `dsn` | `postgres://app:app@db:5432/app_test?sslmode=disable` | ER 図の生成元 |
 
 ## イメージのビルド
