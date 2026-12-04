@@ -7,6 +7,65 @@ classDiagram
   class SpringBootTemplateApplication {
     +main(String[]) void
   }
+  class ZipcloudClient {
+    -Logger LOG
+    -int OK
+    -JsonMapper jsonMapper
+    -RestClient restClient
+    -fetch(String) byte[]
+    -read(byte[]) ZipcloudResponse
+    +search(String) List~Address~
+  }
+  class ZipcloudClientConfiguration {
+    ~configure(Builder, ZipcloudProperties) Builder
+    ~zipcloudClient(Builder, ZipcloudProperties, JsonMapper) ZipcloudClient
+  }
+  class ZipcloudException {
+    -long serialVersionUID
+  }
+  class ZipcloudProperties {
+    <<record>>
+    -URI baseUrl
+    -Duration connectTimeout
+    -Duration readTimeout
+    +baseUrl() URI
+    +connectTimeout() Duration
+    +readTimeout() Duration
+  }
+  class ZipcloudResponse {
+    <<record>>
+    -String message
+    -List~Result~ results
+    -int status
+    +message() String
+    +results() List~Result~
+    +status() int
+  }
+  class Result {
+    <<record>>
+    -String address1
+    -String address2
+    -String address3
+    -String zipcode
+    +address1() String
+    +address2() String
+    +address3() String
+    +zipcode() String
+  }
+  class ZipcloudTimeoutException {
+    -long serialVersionUID
+  }
+  class Address {
+    <<record>>
+    -String city
+    -String prefecture
+    -String town
+    -String zipcode
+    +city() String
+    +prefecture() String
+    +town() String
+    +zipcode() String
+  }
   class Greeting {
     <<record>>
     -Long id
@@ -50,6 +109,9 @@ classDiagram
   class HelloController {
     ~hello() String
   }
+  ZipcloudResponse --> ZipcloudResponse : results
+  ZipcloudResponse --> Result : results
+  ZipcloudException <|-- ZipcloudTimeoutException
   GreetingService --> GreetingRepository : repository
   GreetingController --> GreetingService : service
 ```
