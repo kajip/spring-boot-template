@@ -82,7 +82,8 @@ org.kajip.app
     ├── web/                       Controller、入力の型、例外から HTTP 応答への変換
     ├── service/                   業務ロジック（@Service）
     ├── domain/                    ドメインモデル
-    └── persistence/               Repository
+    ├── persistence/               Repository
+    └── client/                    外部 API の呼び出しと、その応答からドメインモデルへの変換
 ```
 
 層は上から下へのみ依存する。
@@ -90,29 +91,32 @@ org.kajip.app
 | 層 | 依存してよい層 |
 |---|---|
 | `web` | `service`、`domain` |
-| `service` | `persistence`、`domain` |
+| `service` | `persistence`、`client`、`domain` |
 | `persistence` | `domain` |
+| `client` | `domain` |
 | `domain` | なし |
 
-- `web` から `persistence` を直に呼ばない。
+- `web` から `persistence` と `client` を直に呼ばない。
+- `persistence` に依存する `@Service` には `@Transactional` を付ける。
 - 機能の間で依存を循環させない。
 - フィールド注入と標準出力を使わない。
 
-層を追加するときは `ArchitectureTests` も合わせて変更する。見本は `greeting` 機能にある。
+層を追加するときは `ArchitectureTests` も合わせて変更する。見本は `greeting` 機能（DB の CRUD）と `address` 機能（外部 API の呼び出し）にある。
 
 ## テストの構成
 
-テストは PostgreSQL に繋ぐかどうかで UT と IT に分ける。テスト仕様書や結果報告書で区分ごとに集計できるよう、結果は区分ごとに出力する。
+テストは外部のプロセス（PostgreSQL や外部 API）に繋ぐかどうかで UT と IT に分ける。テスト仕様書や結果報告書で区分ごとに集計できるよう、結果は区分ごとに出力する。
 
 | 区分 | 定義 | 置き場所 | アノテーション | タスク |
 |---|---|---|---|---|
-| UT | PostgreSQL に繋がない（`@WebMvcTest` などの部分的な起動を含む） | `src/test/java` | `@UnitTest`（タグ `unit`） | `test` |
-| IT | PostgreSQL に繋ぐ | `src/integrationTest/java` | `@IntegrationTest`（タグ `integration`） | `integrationTest` |
+| UT | 外部のプロセスに繋がない（`@WebMvcTest` などの部分的な起動を含む） | `src/test/java` | `@UnitTest`（タグ `unit`） | `test` |
+| IT | 外部のプロセスに繋ぐ | `src/integrationTest/java` | `@IntegrationTest`（タグ `integration`） | `integrationTest` |
 
 - アノテーションは `src/testFixtures/java/org/kajip/testing` にあり、両方のテストから使う。
 - テストクラスに置き場所のアノテーションが無いと、`check` が失敗する（`TestClassificationTests`、`IntegrationTestClassificationTests`）。
 - `ArchitectureTests` は本番コードの動作を検証しないため、`@ArchTag("architecture")` を付けて UT と区別する。
-- UT は DB の接続先に解決できないホストを渡されるため、DB に繋ごうとすると失敗する。
+- UT は DB と zipcloud の接続先に解決できないホストを渡されるため、繋ごうとすると失敗する。
+- IT は本物の [zipcloud](https://zipcloud.ibsnet.co.jp/doc/api) を呼ぶ。zipcloud の停止や不調でも失敗し得るため、IT の失敗は再実行で切り分ける。zipcloud は呼び出し回数を制限し得るため、IT から呼ぶ回数は最小限にする。
 - 結果は `build/test-results/test/` と `build/test-results/integrationTest/` に JUnit の XML として残る。
 
 ## データベース

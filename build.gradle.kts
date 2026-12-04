@@ -26,6 +26,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("org.springframework.boot:spring-boot-starter-data-jdbc")
 	implementation("org.springframework.boot:spring-boot-starter-flyway")
+	implementation("org.springframework.boot:spring-boot-starter-restclient")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.flywaydb:flyway-database-postgresql")
@@ -79,6 +80,8 @@ tasks.test {
 	// Unit tests must not reach a database. Without this, one that tried would fall back to the
 	// dev container's SPRING_DATASOURCE_URL and silently use the development database.
 	environment("SPRING_DATASOURCE_URL", "jdbc:postgresql://unit-tests-use-no-database.invalid/none")
+	// Likewise for zipcloud: a unit test that tried to call it would otherwise reach the real service.
+	environment("ZIPCLOUD_BASE_URL", "https://unit-tests-use-no-network.invalid")
 }
 
 spotless {

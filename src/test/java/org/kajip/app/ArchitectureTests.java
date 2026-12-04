@@ -4,6 +4,8 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTag;
@@ -26,10 +28,12 @@ class ArchitectureTests {
   private static final String SERVICE = "org.kajip.app..service..";
   private static final String DOMAIN = "org.kajip.app..domain..";
   private static final String PERSISTENCE = "org.kajip.app..persistence..";
+  private static final String CLIENT = "org.kajip.app..client..";
 
   private static final String WEB_LAYER = "Web";
   private static final String SERVICE_LAYER = "Service";
   private static final String PERSISTENCE_LAYER = "Persistence";
+  private static final String CLIENT_LAYER = "Client";
   private static final String DOMAIN_LAYER = "Domain";
 
   @ArchTest
@@ -38,7 +42,7 @@ class ArchitectureTests {
           .that()
           .resideOutsideOfPackage("org.kajip.app")
           .should()
-          .resideInAnyPackage(WEB, SERVICE, DOMAIN, PERSISTENCE);
+          .resideInAnyPackage(WEB, SERVICE, DOMAIN, PERSISTENCE, CLIENT);
 
   @ArchTest
   static final ArchRule ONLY_THE_ENTRY_POINT_IS_IN_THE_ROOT_PACKAGE =
@@ -58,6 +62,8 @@ class ArchitectureTests {
           .definedBy(SERVICE)
           .layer(PERSISTENCE_LAYER)
           .definedBy(PERSISTENCE)
+          .layer(CLIENT_LAYER)
+          .definedBy(CLIENT)
           .layer(DOMAIN_LAYER)
           .definedBy(DOMAIN)
           .whereLayer(WEB_LAYER)
@@ -66,8 +72,10 @@ class ArchitectureTests {
           .mayOnlyBeAccessedByLayers(WEB_LAYER)
           .whereLayer(PERSISTENCE_LAYER)
           .mayOnlyBeAccessedByLayers(SERVICE_LAYER)
+          .whereLayer(CLIENT_LAYER)
+          .mayOnlyBeAccessedByLayers(SERVICE_LAYER)
           .whereLayer(DOMAIN_LAYER)
-          .mayOnlyBeAccessedByLayers(WEB_LAYER, SERVICE_LAYER, PERSISTENCE_LAYER);
+          .mayOnlyBeAccessedByLayers(WEB_LAYER, SERVICE_LAYER, PERSISTENCE_LAYER, CLIENT_LAYER);
 
   @ArchTest
   static final ArchRule CONTROLLERS_RESIDE_IN_WEB =
@@ -77,12 +85,14 @@ class ArchitectureTests {
   static final ArchRule SERVICES_RESIDE_IN_SERVICE =
       classes().that().areAnnotatedWith(Service.class).should().resideInAPackage(SERVICE);
 
-  // The service layer owns transaction boundaries, so code copied from it keeps them.
+  // The service layer owns transaction boundaries, so code copied from it keeps them. A service
+  // that never touches the database has no transaction to bound.
   @ArchTest
-  static final ArchRule SERVICES_ARE_TRANSACTIONAL =
+  static final ArchRule SERVICES_USING_PERSISTENCE_ARE_TRANSACTIONAL =
       classes()
           .that()
           .areAnnotatedWith(Service.class)
+          .and(dependOnClassesIn(PERSISTENCE))
           .should()
           .beAnnotatedWith(Transactional.class);
 
@@ -101,4 +111,14 @@ class ArchitectureTests {
   @ArchTest
   static final ArchRule NO_STANDARD_STREAMS =
       GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
+
+  private static DescribedPredicate<JavaClass> dependOnClassesIn(String packageIdentifier) {
+    DescribedPredicate<JavaClass> inPackage =
+        JavaClass.Predicates.resideInAPackage(packageIdentifier);
+    return DescribedPredicate.describe(
+        "depend on classes in " + packageIdentifier,
+        javaClass ->
+            javaClass.getDirectDependenciesFromSelf().stream()
+                .anyMatch(dependency -> inPackage.test(dependency.getTargetClass())));
+  }
 }

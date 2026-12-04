@@ -27,6 +27,36 @@
         "tags" : [ "hello-controller" ]
       }
     },
+    "/addresses/{zipcode}" : {
+      "get" : {
+        "operationId" : "addresses",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "zipcode",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "\\d{7}"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Address"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "address-controller" ]
+      }
+    },
     "/greetings" : {
       "get" : {
         "operationId" : "greetings",
@@ -157,6 +187,23 @@
   },
   "components" : {
     "schemas" : {
+      "Address" : {
+        "type" : "object",
+        "properties" : {
+          "city" : {
+            "type" : "string"
+          },
+          "prefecture" : {
+            "type" : "string"
+          },
+          "town" : {
+            "type" : "string"
+          },
+          "zipcode" : {
+            "type" : "string"
+          }
+        }
+      },
       "Greeting" : {
         "type" : "object",
         "properties" : {
