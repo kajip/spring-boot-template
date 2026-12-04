@@ -27,6 +27,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-jdbc")
 	implementation("org.springframework.boot:spring-boot-starter-flyway")
 	implementation("org.springframework.boot:spring-boot-starter-restclient")
+	implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
 	// Compile only: the annotations describe error responses for the OpenAPI document, which is
 	// generated in tests; production neither serves the document nor needs these classes.
 	// Keep in step with the version springdoc brings into the test classpath.
@@ -44,6 +45,8 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-data-jdbc-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+	testImplementation("org.springframework.boot:spring-boot-starter-opentelemetry-test")
+	testImplementation("org.springframework.boot:spring-boot-starter-restclient-test")
 	// Test scope only: the document is generated in tests and production does not serve it.
 	testImplementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
