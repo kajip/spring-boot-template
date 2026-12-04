@@ -21,4 +21,8 @@ public class GreetingService {
   public Greeting findById(long id) {
     return repository.findById(id).orElseThrow(() -> new GreetingNotFoundException(id));
   }
+
+  public Greeting create(String message) {
+    return repository.save(new Greeting(null, message));
+  }
 }

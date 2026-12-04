@@ -1,13 +1,18 @@
 package org.kajip.app.greeting.web;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.kajip.app.greeting.domain.Greeting;
 import org.kajip.app.greeting.service.GreetingNotFoundException;
 import org.kajip.app.greeting.service.GreetingService;
@@ -17,6 +22,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(GreetingController.class)
 @UnitTest
@@ -67,5 +73,48 @@ class GreetingControllerTests {
         .perform(get("/greetings/abc"))
         .andExpect(status().isBadRequest())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+  }
+
+  private ResultActions postGreeting(String body) throws Exception {
+    return mockMvc.perform(
+        post("/greetings").contentType(MediaType.APPLICATION_JSON).content(body));
+  }
+
+  private static String messageOfLength(int length) {
+    return "{\"message\":\"" + "a".repeat(length) + "\"}";
+  }
+
+  @Test
+  void createReturnsCreatedWithLocation() throws Exception {
+    given(service.create("Hi")).willReturn(new Greeting(5L, "Hi"));
+
+    postGreeting("{\"message\":\"Hi\"}")
+        .andExpect(status().isCreated())
+        .andExpect(header().string("Location", "/greetings/5"))
+        .andExpect(jsonPath("$.id").value(5))
+        .andExpect(jsonPath("$.message").value("Hi"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"{\"message\":\"\"}", "{\"message\":\"   \"}", "{}", "not json"})
+  void createRejectsInvalidInput(String body) throws Exception {
+    postGreeting(body)
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void createRejectsMessagesLongerThan200Characters() throws Exception {
+    postGreeting(messageOfLength(201)).andExpect(status().isBadRequest());
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void createAcceptsAMessageOf200Characters() throws Exception {
+    String message = "a".repeat(200);
+    given(service.create(message)).willReturn(new Greeting(6L, message));
+
+    postGreeting(messageOfLength(200)).andExpect(status().isCreated());
   }
 }

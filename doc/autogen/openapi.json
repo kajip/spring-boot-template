@@ -46,6 +46,32 @@
           }
         },
         "tags" : [ "greeting-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GreetingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Greeting"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "greeting-controller" ]
       }
     },
     "/greetings/{id}" : {
@@ -89,6 +115,17 @@
             "type" : "string"
           }
         }
+      },
+      "GreetingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "message" ]
       }
     }
   }

@@ -40,4 +40,11 @@ class GreetingServiceTests {
         .isInstanceOf(GreetingNotFoundException.class)
         .hasMessage("Greeting 9 not found");
   }
+
+  @Test
+  void createSavesANewGreeting() {
+    given(repository.save(new Greeting(null, "Hi"))).willReturn(new Greeting(5L, "Hi"));
+
+    assertThat(service.create("Hi")).isEqualTo(new Greeting(5L, "Hi"));
+  }
 }
