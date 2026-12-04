@@ -42,6 +42,7 @@ Git で管理する主なファイルの構成。`build/` と `.gradle/` はビ�
 │   │   ├── java/org/kajip/app/  機能別パッケージ（<機能>/web、domain、persistence）
 │   │   └── resources/
 │   │       ├── application.properties
+│   │       ├── application-otel-local.properties  手元の otel-lgtm へトレースとメトリクスを送るプロファイル
 │   │       └── db/migration/    Flyway のマイグレーション
 │   ├── test/java/org/kajip/app/ UT、設計ルール、クラス図の生成器
 │   ├── integrationTest/java/org/kajip/app/ IT（PostgreSQL を使う）

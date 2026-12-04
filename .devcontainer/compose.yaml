@@ -32,6 +32,14 @@ services:
       timeout: 3s
       retries: 30
 
+  # Receives OpenTelemetry traces and metrics and shows them in Grafana (README: 観測).
+  # In a profile so the dev container does not start it: it uses memory the build needs.
+  lgtm:
+    image: grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1
+    profiles: [observability]
+    ports:
+      - "3000:3000" # Grafana; OTLP (4318) stays inside the Compose network
+
 volumes:
   db-data:
   gradle-cache:
