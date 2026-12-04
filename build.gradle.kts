@@ -132,6 +132,22 @@ pitest {
 	// Unit tests only: integration tests start Spring and PostgreSQL, which PIT would repeat for
 	// every mutation.
 	testSourceSets = setOf(sourceSets.test.get())
+	// -Ppitest.full adds the integration tests for the weekly run (full-pitest.yml), too slow for
+	// every pull request.
+	if (providers.gradleProperty("pitest.full").isPresent) {
+		testSourceSets = setOf(sourceSets.test.get(), sourceSets["integrationTest"])
+		// It calls the real zipcloud: every mutation would call it again, and a zipcloud outage would
+		// fail the test and count as a killed mutation, inflating the score.
+		excludedTestClasses = setOf("org.kajip.app.address.web.AddressEndpointTests")
+		jvmArgs = listOf(
+			// PIT's child JVMs inherit the dev container's SPRING_DATASOURCE_URL, the development
+			// database; a system property overrides it.
+			"-Dspring.datasource.url=jdbc:postgresql://db:5432/app_test",
+			// No test left in the run may reach zipcloud.
+			"-Dzipcloud.base-url=https://pitest-uses-no-network.invalid",
+		)
+		reportDir = layout.buildDirectory.dir("reports/pitest-full")
+	}
 }
 
 // The application entry point only delegates to Spring Boot, so it is not worth covering.
