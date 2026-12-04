@@ -101,6 +101,7 @@ Dev Container を開くと、`.devcontainer/compose.yaml` により開発コン�
 
 - スキーマは Flyway で管理し、起動時に `src/main/resources/db/migration` を適用する。
 - IDE からテストを直接実行すると、接続先の上書きが効かず `app` に繋がる。`app_test` を使うには `./gradlew test` で実行する。
+- テストは書き込みをロールバックし、`app_test` をマイグレーション直後の状態に保つ（[方針](.claude/rules/test-database.md)）。
 - データは volume に永続化され、コンテナを作り直しても残る。
 
 データを初期化するときは、ホストでコンテナを止めて DB の volume を削除し、Dev Container を起動し直す。`down -v` は共有の Gradle キャッシュも削除対象になるため使わない。
