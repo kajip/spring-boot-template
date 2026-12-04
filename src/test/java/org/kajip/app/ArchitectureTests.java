@@ -6,6 +6,7 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTag;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.GeneralCodingRules;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 // ArchUnit runs the @ArchTest fields as tests, which PMD does not recognize.
 @SuppressWarnings("PMD.TestClassWithoutTestCases")
 @AnalyzeClasses(packages = "org.kajip.app", importOptions = ImportOption.DoNotIncludeTests.class)
+@ArchTag("architecture")
 class ArchitectureTests {
 
   // Anchored to this project: "..web.." alone would also match org.springframework.web.

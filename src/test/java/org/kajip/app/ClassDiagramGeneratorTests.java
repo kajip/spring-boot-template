@@ -8,7 +8,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.kajip.app.greeting.domain.Greeting;
+import org.kajip.testing.UnitTest;
 
+@UnitTest
 class ClassDiagramGeneratorTests {
 
   interface FixtureContract {}
