@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.kajip.testing.IntegrationTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -19,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
       "springdoc.writer-with-order-by-keys=true"
     })
 @AutoConfigureMockMvc
+@IntegrationTest
 class OpenApiDocumentTests {
 
   private static final Path DOCUMENT = Path.of("doc/autogen/openapi.json");
