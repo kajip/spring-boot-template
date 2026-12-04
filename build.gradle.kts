@@ -104,8 +104,9 @@ pitest {
 	excludedClasses = setOf("org.kajip.app.*Application")
 	timestampedReports = false
 	mutationThreshold = 80
-	// PIT starts its own JVMs, so the test task's environment does not reach them.
-	jvmArgs = listOf("-Dspring.datasource.url=jdbc:postgresql://db:5432/app_test")
+	// Unit tests only: integration tests start Spring and PostgreSQL, which PIT would repeat for
+	// every mutation.
+	testSourceSets = setOf(sourceSets.test.get())
 }
 
 // The application entry point only delegates to Spring Boot, so it is not worth covering.
