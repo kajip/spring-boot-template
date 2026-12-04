@@ -17,13 +17,21 @@ classDiagram
   class GreetingRepository {
     <<interface>>
   }
+  class GreetingNotFoundException {
+    -long serialVersionUID
+  }
   class GreetingService {
     -GreetingRepository repository
     +findAll() List~Greeting~
+    +findById(long) Greeting
   }
   class GreetingController {
     -GreetingService service
+    ~greeting(long) Greeting
     ~greetings() List~Greeting~
+  }
+  class GreetingExceptionHandler {
+    ~notFound(GreetingNotFoundException) ProblemDetail
   }
   class HelloController {
     ~hello() String

@@ -17,4 +17,8 @@ public class GreetingService {
   public List<Greeting> findAll() {
     return repository.findAll();
   }
+
+  public Greeting findById(long id) {
+    return repository.findById(id).orElseThrow(() -> new GreetingNotFoundException(id));
+  }
 }

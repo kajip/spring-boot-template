@@ -4,6 +4,7 @@ import java.util.List;
 import org.kajip.app.greeting.domain.Greeting;
 import org.kajip.app.greeting.service.GreetingService;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -18,5 +19,10 @@ class GreetingController {
   @GetMapping("/greetings")
   List<Greeting> greetings() {
     return service.findAll();
+  }
+
+  @GetMapping("/greetings/{id}")
+  Greeting greeting(@PathVariable long id) {
+    return service.findById(id);
   }
 }

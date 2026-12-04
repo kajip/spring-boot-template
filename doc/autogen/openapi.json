@@ -47,6 +47,33 @@
         },
         "tags" : [ "greeting-controller" ]
       }
+    },
+    "/greetings/{id}" : {
+      "get" : {
+        "operationId" : "greeting",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Greeting"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "greeting-controller" ]
+      }
     }
   },
   "components" : {
