@@ -1,6 +1,6 @@
 # 設計：手元でもデプロイ先でも流せるエンドポイント試験
 
-**状態：設計。未実装。**
+**状態：実装済み（`test/endpoint-tests`）。実装で変えた点は「実装後の変更」に記す。**
 
 「（利用者）」は利用者が決めた事項、「（設計者判断）」は設計者が提案し、利用者が会話で了承した事項、「（設計者判断・未確認）」は本書で初めて示す事項である。
 
@@ -102,6 +102,14 @@
 3. `ENDPOINT_TEST_BASE_URL` 無しの `endpointTest` が、エンドポイント試験だけを同じ JVM の中で流して成功する。
 4. Dev Container の中でアプリを `bootRun` で起動し、`ENDPOINT_TEST_BASE_URL=http://localhost:8080` で `endpointTest` を流すと成功する。デプロイ先の代わりとして、外から呼ぶ形を確かめるためである。
 5. 成功した試験の後、試験で作ったデータが DB に残らない。
+
+## 実装後の変更
+
+- 接続先の URL は、`endpointTest` タスクが環境変数から system property `endpoint-test.base-url` に写して試験に渡す。`integrationTest` は写さないため、環境変数が残っていても接続先を受け取らない。
+- 試験の HTTP クライアントに、接続 10 秒、応答待ち 30 秒のタイムアウトを付けた。既定のクライアントにはタイムアウトが無く、接続を受けたまま応答しないデプロイ先では試験が止まり続けるため。
+- 置き場所の検査（`ClassificationRules`）は、`@IntegrationTest` をメタアノテーションとして持つ `@EndpointTest` も認める。
+- PMD の `UnitTestShouldIncludeAssert` に、`RestTestClient` の `expectStatus` をアサートとして登録した（`andExpect` と同じ扱い）。
+- `RestTestClient` の `jsonPath` は Hamcrest の Matcher を受けないため、一覧の検証は AssertJ で書く。
 
 ## 実装者に委ねること
 
