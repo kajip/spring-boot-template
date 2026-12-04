@@ -42,8 +42,28 @@ dependencies {
 	testImplementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	testFixturesApi("org.junit.jupiter:junit-jupiter-api")
-	testFixturesImplementation("com.tngtech.archunit:archunit:1.5.1")
+	testFixturesApi("com.tngtech.archunit:archunit:1.5.1")
 }
+
+testing {
+	suites {
+		register<JvmTestSuite>("integrationTest") {
+			dependencies {
+				implementation(project())
+				implementation(testFixtures(project()))
+			}
+			targets.all {
+				testTask.configure { shouldRunAfter(tasks.test) }
+			}
+		}
+	}
+}
+
+// Integration tests use the same libraries as unit tests; only database access tells them apart.
+configurations["integrationTestImplementation"].extendsFrom(configurations.testImplementation.get())
+configurations["integrationTestRuntimeOnly"].extendsFrom(configurations.testRuntimeOnly.get())
+
+val integrationTest = tasks.named<Test>("integrationTest")
 
 tasks.withType<JavaCompile>().configureEach {
 	options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
@@ -52,6 +72,12 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.withType<Test>().configureEach {
 	useJUnitPlatform()
 	environment("SPRING_DATASOURCE_URL", "jdbc:postgresql://db:5432/app_test")
+}
+
+tasks.test {
+	// Unit tests must not reach a database. Without this, one that tried would fall back to the
+	// dev container's SPRING_DATASOURCE_URL and silently use the development database.
+	environment("SPRING_DATASOURCE_URL", "jdbc:postgresql://unit-tests-use-no-database.invalid/none")
 }
 
 spotless {
@@ -89,8 +115,28 @@ tasks.withType<JacocoReportBase>().configureEach {
 	)
 }
 
+tasks.withType<JacocoReport>().configureEach {
+	reports.xml.required = true
+	sourceDirectories.setFrom(sourceSets.main.get().allJava.srcDirs)
+}
+
+val jacocoIntegrationTestReport = tasks.register<JacocoReport>("jacocoIntegrationTestReport") {
+	group = "verification"
+	description = "Reports the coverage of the integration tests."
+	executionData(integrationTest.get())
+}
+
+val jacocoMergedReport = tasks.register<JacocoReport>("jacocoMergedReport") {
+	group = "verification"
+	description = "Reports the coverage of the unit and integration tests together."
+	dependsOn(tasks.test, integrationTest)
+	executionData(tasks.test.get(), integrationTest.get())
+}
+
 tasks.jacocoTestCoverageVerification {
-	dependsOn(tasks.test)
+	// The threshold applies to both suites together, as it did before they were split.
+	dependsOn(tasks.test, integrationTest)
+	executionData(integrationTest.get())
 	violationRules {
 		rule {
 			limit {
@@ -103,6 +149,10 @@ tasks.jacocoTestCoverageVerification {
 
 tasks.test {
 	finalizedBy(tasks.jacocoTestReport)
+}
+
+integrationTest {
+	finalizedBy(jacocoIntegrationTestReport)
 }
 
 val typos = tasks.register<Exec>("typos") {
@@ -126,31 +176,36 @@ val openApiDocument = "doc/autogen/openapi.json"
 val generateOpenApi = tasks.register<Test>("generateOpenApi") {
 	group = "documentation"
 	description = "Generates the OpenAPI document from the running application context."
-	testClassesDirs = sourceSets.test.get().output.classesDirs
-	classpath = sourceSets.test.get().runtimeClasspath
+	testClassesDirs = sourceSets["integrationTest"].output.classesDirs
+	classpath = sourceSets["integrationTest"].runtimeClasspath
 	filter { includeTestsMatching("*OpenApiDocumentTests.committedDocumentIsUpToDate") }
 	systemProperty("openapi.write", "true")
 	outputs.upToDateWhen { false }
 }
 
+// Tests compare these files with the code, so editing one alone must rerun them.
 tasks.test {
-	mustRunAfter(generateClassDiagram, generateOpenApi)
-	// Tests compare these files with the code, so editing one alone must rerun them.
-	inputs.files(classDiagram, openApiDocument)
+	mustRunAfter(generateClassDiagram)
+	inputs.files(classDiagram)
 }
 
-// Tests apply the Flyway migrations to the database that tbls reads.
+integrationTest {
+	mustRunAfter(generateOpenApi)
+	inputs.files(openApiDocument)
+}
+
+// Integration tests apply the Flyway migrations to the database that tbls reads.
 val generateSchemaDoc = tasks.register<Exec>("generateSchemaDoc") {
 	group = "documentation"
 	description = "Generates the ER diagram and table definitions with tbls."
-	dependsOn(tasks.test)
+	dependsOn(integrationTest)
 	commandLine("tbls", "doc", "--rm-dist")
 }
 
 val verifySchemaDoc = tasks.register<Exec>("verifySchemaDoc") {
 	group = "verification"
 	description = "Fails when the generated schema documents differ from the database."
-	dependsOn(tasks.test)
+	dependsOn(integrationTest)
 	mustRunAfter(generateSchemaDoc)
 	// tbls diff only compares the Markdown documents, so check schema.json separately.
 	commandLine(
@@ -173,5 +228,5 @@ val testClaudeHooks = tasks.register<Exec>("testClaudeHooks") {
 }
 
 tasks.check {
-	dependsOn(tasks.jacocoTestCoverageVerification, tasks.pitest, typos, verifySchemaDoc, testClaudeHooks)
+	dependsOn(integrationTest, jacocoMergedReport, tasks.jacocoTestCoverageVerification, tasks.pitest, typos, verifySchemaDoc, testClaudeHooks)
 }
