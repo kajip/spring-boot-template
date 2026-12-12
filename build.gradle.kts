@@ -40,7 +40,7 @@ dependencies {
 		// Its JUnit 1.x dependency otherwise pulls the launcher below the version Spring Boot uses.
 		exclude(group = "org.junit.platform")
 	}
-	testImplementation("io.github.classgraph:classgraph:6.0.2")
+	testImplementation("io.github.classgraph:classgraph:6.0.3")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-data-jdbc-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
