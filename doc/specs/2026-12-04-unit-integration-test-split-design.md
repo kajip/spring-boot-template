@@ -1,6 +1,6 @@
 # 設計：UT と IT の分離
 
-**状態：設計。未実装。**
+**状態：実装済み（`test/split-unit-integration`）。実装で変えた点は「実装後の変更」に記す。**
 
 「（利用者）」は利用者が決めた事項、「（設計者判断）」は設計者が決めた事項で、利用者の確認を経ていない。
 
@@ -132,6 +132,18 @@ DB の接続先 `app_test` の設定は `integrationTest` タスクにのみ置�
 4. UT から DB に繋ごうとすると失敗する。
 5. PIT が UT のみで動き、閾値 80% を満たす。実行時間が分離の前より短い。
 6. JaCoCo の 3 つのレポートが出て、合算に閾値が掛かる。
+
+## 実装後の変更
+
+- 既存の `GreetingController` の試験は実 DB から読むため、`GreetingEndpointTests` に改名して IT に移した。`GreetingControllerTests` の名は、追加した UT が使う。
+- 合成アノテーション `@UnitTest`（タグ `unit`）と `@IntegrationTest`（タグ `integration`）、区分の検査の規則 `ClassificationRules` は、`java-test-fixtures` の `src/testFixtures`（パッケージ `org.kajip.testing`）に置いた。
+- `ArchitectureTests` には ArchUnit の `@ArchTag("architecture")` を付けた。
+- 区分の検査は、`src/test` では `TestClassificationTests`、`src/integrationTest` では `IntegrationTestClassificationTests` が行う。`@Nested` の内側にだけ試験を持つクラスも対象とし、外側のクラスに付いたアノテーションも認める。JUnit はタグを入れ子のクラスにも適用するためである。継承した試験メソッドしか持たないクラスは対象外で、既知の制限とする。
+- UT が DB に繋がないことは、`test` タスクに解決できない接続先（`.invalid` のホスト）を渡して保証する。UT を `@SpringBootTest` にすると `UnknownHostException` で失敗することを確かめた。
+- `TestClassificationTests` を CODEOWNERS の例外に加え、人の承認を要するようにした。`src/test/` にあっても分離の関門を担うためである。
+- JVM Test Suite は、実装の時点の Gradle 9.9.2 で incubating だった。Gradle の更新時に書き換えが要る可能性がある。
+- テストの件数は、分離の前の 24 件から、UT 20 件と IT 9 件になった。増えた 5 件は、`GreetingController` の UT と区分の検査である。
+- PIT の実行時間は 9 秒から 6 秒になった（対象のテストは 15 件から 12 件）。
 
 ## 実装者に委ねること
 
