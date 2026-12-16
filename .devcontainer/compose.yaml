@@ -4,6 +4,8 @@ services:
     # Dockerfile outside the build context, which Compose bake refuses to read.
     image: spring-boot-template-dev
     command: sleep infinity
+    # sleep does not reap orphans, so every Gradle run would leave defunct java processes behind.
+    init: true
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/app
       SPRING_DATASOURCE_USERNAME: app
