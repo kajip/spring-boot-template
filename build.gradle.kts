@@ -48,7 +48,7 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-opentelemetry-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-restclient-test")
 	// Test scope only: the document is generated in tests and production does not serve it.
-	testImplementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
+	testImplementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	testFixturesApi("org.junit.jupiter:junit-jupiter-api")
 	testFixturesApi("com.tngtech.archunit:archunit:1.5.1")
