@@ -3,7 +3,7 @@ plugins {
 	pmd
 	jacoco
 	`java-test-fixtures`
-	id("org.springframework.boot") version "4.2.0"
+	id("org.springframework.boot") version "4.2.1"
 	id("io.spring.dependency-management") version "1.1.7"
 	id("com.diffplug.spotless") version "8.12.0"
 	id("info.solidsoft.pitest") version "1.19.0"
@@ -40,7 +40,7 @@ dependencies {
 		// Its JUnit 1.x dependency otherwise pulls the launcher below the version Spring Boot uses.
 		exclude(group = "org.junit.platform")
 	}
-	testImplementation("io.github.classgraph:classgraph:6.0.3")
+	testImplementation("io.github.classgraph:classgraph:6.0.4")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-data-jdbc-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
@@ -48,7 +48,7 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-opentelemetry-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-restclient-test")
 	// Test scope only: the document is generated in tests and production does not serve it.
-	testImplementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
+	testImplementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.1")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	testFixturesApi("org.junit.jupiter:junit-jupiter-api")
 	testFixturesApi("com.tngtech.archunit:archunit:1.5.1")
